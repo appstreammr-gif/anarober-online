@@ -292,9 +292,17 @@ function guardarVuelos() {
 function listarFotosVuelo(nroVuelo) {
   if (!fs.existsSync(CARPETA_FOTOS)) return [];
   const archivos = fs.readdirSync(CARPETA_FOTOS);
-  const prefijo = String(nroVuelo).replace(/[<>:"/\\|?*]/g, '_') + '_';
-  return archivos.filter(n => n.startsWith(prefijo)).sort().map(n => `/foto/${encodeURIComponent(n)}`);
+  const nroLimpio = String(nroVuelo || '').trim().replace(/[<>:"/\\|?*]/g, '_');
+  
+  if (!nroLimpio) return [];
+  
+  // Busca cualquier foto que EMPIECE con el número del vuelo
+  return archivos
+    .filter(n => n.toLowerCase().startsWith(nroLimpio.toLowerCase() + '_'))
+    .sort()
+    .map(n => `/foto/${encodeURIComponent(n)}`);
 }
+
 
 // ✅ NORMALIZAR FECHA
 function normalizarFecha(fecha) {
@@ -707,16 +715,20 @@ const servidor = http.createServer((req, res) => {
     });
     return;
   }
-  if (req.url.startsWith('/foto/')) {
-    const archivo = decodeURIComponent(req.url.replace('/foto/', ''));
-    const ruta = path.join(CARPETA_FOTOS, path.basename(archivo));
-    if (fs.existsSync(ruta)) {
-      res.writeHead(200, { 'Content-Type': 'image/jpeg' });
-      return fs.createReadStream(ruta).pipe(res);
-    }
-    res.writeHead(404);
-    return res.end('No');
+if (req.url.startsWith('/foto/')) {
+  const nombreArchivo = decodeURIComponent(req.url.replace('/foto/', ''));
+  const soloNombre = path.basename(nombreArchivo);
+  const ruta = path.join(CARPETA_FOTOS, soloNombre);
+  
+  if (fs.existsSync(ruta) && fs.statSync(ruta).isFile()) {
+    res.writeHead(200, { 'Content-Type': 'image/jpeg' });
+    return fs.createReadStream(ruta).pipe(res);
   }
+  console.log('❌ Foto no encontrada:', soloNombre);
+  res.writeHead(404, { 'Content-Type': 'text/plain' });
+  return res.end('Foto no encontrada');
+}
+
 
   if (req.url === '/api/vuelos-activos') {
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
