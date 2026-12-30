@@ -1,0 +1,1010 @@
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="ngrok-skip-browser-warning" content="true">
+<title>ENCARGADO 1 — MIS VUELOS ASIGNADOS // ANAROBER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="http://localhost:8080/config.js"></script>
+<script>
+let SERVIDOR = '';
+function actualizarDireccion() {
+if (typeof DIRECCION_BASE !== 'undefined') {
+SERVIDOR = DIRECCION_BASE;
+}
+}
+actualizarDireccion();
+setInterval(actualizarDireccion, 3000);
+</script>
+<script>
+document.write('<script src="' + (typeof DIRECCION_BASE !== 'undefined' ? DIRECCION_BASE : '') + '/socket.io/socket.io.js"><\/script>');
+</script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+--bg-void: #050505;
+--bg-surface: rgba(15, 17, 22, 0.82);
+--border-dim: rgba(255, 255, 255, 0.08);
+--border-gold: rgba(200, 170, 110, 0.45);
+--gold-core: #C8AA6E;
+--gold-bright: #F6E2B3;
+--gold-deep: #8E6F36;
+--text-main: #F8FAFC;
+--text-muted: #8892A6;
+--emerald: #10B981;
+--amber: #F59E0B;
+--mouse-x: 50%;
+--mouse-y: 50%;
+}
+html, body {
+min-height: 100%;
+font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+background-color: var(--bg-void);
+color: var(--text-main);
+font-size: 15px;
+overflow-x: hidden;
+}
+.ambient-grid {
+position: fixed; inset: 0;
+background-image: linear-gradient(to right, rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.025) 1px, transparent 1px);
+background-size: 36px 36px;
+mask-image: radial-gradient(circle 420px at var(--mouse-x) var(--mouse-y), black 15%, rgba(0,0,0,0.25) 65%, transparent 100%);
+pointer-events: none; z-index: 0;
+}
+.ambient-glow {
+position: fixed; top: -180px; left: 50%; transform: translateX(-50%);
+width: 640px; height: 360px;
+background: radial-gradient(ellipse at center, rgba(200,170,110,0.14) 0%, transparent 70%);
+pointer-events: none; z-index: 0;
+}
+.contenedor-todo { position: relative; z-index: 1; width: 100%; max-width: 1000px; margin: 0 auto; padding: 18px 12px 68px; }
+.cabecera {
+font-size: 21px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase;
+border-bottom: 1px solid var(--border-gold); padding: 14px 16px; margin-bottom: 14px; text-align: center;
+border-radius: 14px; background: linear-gradient(160deg, rgba(200,170,110,0.12) 0%, rgba(12,14,19,0.94) 100%);
+color: var(--gold-bright);
+}
+.estado-conexion {
+padding: 9px 14px; margin-bottom: 14px; background: rgba(16,185,129,0.08);
+border: 1px solid rgba(16,185,129,0.32); border-radius: 12px; color: #6EE7B7;
+text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 12px;
+display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+}
+.estado-conexion.desconectado { background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.4); color: #FCA5A5; }
+.btn-notif-permiso { padding: 4px 10px; font-size: 11px; border-radius: 8px; border: 1px solid var(--border-gold); background: rgba(200,170,110,0.16); color: var(--gold-bright); cursor: pointer; }
+.panel-radio { background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; }
+.radio-titulo { color: var(--gold-bright); font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 700; letter-spacing: 1px; margin-bottom: 8px; display: flex; align-items: center; gap: 8px; }
+.luz-radio { width: 9px; height: 9px; border-radius: 50%; background: #3F4656; }
+.luz-activa { background: var(--emerald); box-shadow: 0 0 10px var(--emerald); }
+.caja-mensajes { background: rgba(5,5,5,0.7); border: 1px solid var(--border-dim); padding: 10px 12px; height: 120px; overflow-y: auto; border-radius: 10px; margin-top: 8px; font-family: 'JetBrains Mono', monospace; }
+.mensaje-entrada { padding: 7px 2px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 12.5px; line-height: 1.45; }
+.mensaje-entrada strong { color: var(--gold-core); }
+.aviso-alerta { padding: 11px 14px; margin-bottom: 14px; background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.5); border-radius: 12px; color: #FCA5A5; font-family: 'JetBrains Mono', monospace; font-weight: 700; text-align: center; font-size: 12.5px; display: none; }
+.aviso-liberar { padding: 10px 12px; margin-bottom: 12px; background: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.4); border-radius: 10px; color: #6EE7B7; font-family: 'JetBrains Mono', monospace; font-weight: 600; text-align: center; font-size: 12.5px; line-height: 1.5; }
+.barra-visto-vuelo { display: flex; justify-content: space-between; align-items: center; padding: 8px 12px; margin-bottom: 12px; border-radius: 10px; background: rgba(200,170,110,0.09); border: 1px solid rgba(200,170,110,0.35); font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold-bright); }
+
+/* BARRA DE PROGRESO VERTICAL (ARRIBA -> ABAJO) */
+.progreso-wrap { margin-bottom: 14px; padding: 14px; border-radius: 14px; background: rgba(5,5,5,0.82); border: 1px solid rgba(200,170,110,0.28); }
+.progreso-header { display: flex; justify-content: space-between; align-items: center; font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--gold-bright); margin-bottom: 12px; letter-spacing: 0.8px; }
+.progreso-cuerpo-vertical { display: flex; align-items: stretch; gap: 14px; }
+.progreso-pista-vertical { position: relative; width: 46px; height: 220px; flex-shrink: 0; display: flex; justify-content: center; padding: 8px 0; }
+.progreso-riel-vertical { position: relative; width: 10px; height: 100%; border-radius: 999px; background: rgba(255,255,255,0.08); border: 1px solid rgba(200,170,110,0.22); overflow: hidden; }
+.progreso-relleno-vertical { position: absolute; top: 0; left: 0; width: 100%; height: 0%; border-radius: 999px; background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold-core) 55%, var(--emerald) 100%); transition: height 0.4s cubic-bezier(0.22, 1, 0.36, 1); box-shadow: 0 0 12px rgba(200,170,110,0.4); }
+.avion-progreso-vertical { position: absolute; top: 0%; left: 50%; transform: translate(-50%, -50%); width: 40px; height: 48px; pointer-events: none; transition: top 0.4s cubic-bezier(0.22, 1, 0.36, 1); filter: drop-shadow(0 0 10px rgba(200,170,110,0.45)); }
+.progreso-hitos-resumen { flex: 1; display: flex; flex-direction: column; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); padding: 4px 0; }
+.hito-marca { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; border-radius: 7px; background: rgba(255,255,255,0.025); border: 1px solid rgba(255,255,255,0.05); }
+.hito-marca.completado { color: #A7F3D0; border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.08); }
+
+.checklist-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+@media (max-width: 520px) { .checklist-grid { grid-template-columns: 1fr; } }
+.hito-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-dim); color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 11.5px; text-align: left; cursor: pointer; }
+.hito-btn.activo { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.55); color: #A7F3D0; }
+.hito-hora { padding: 2px 6px; border-radius: 6px; background: rgba(200,170,110,0.18); color: var(--gold-bright); font-size: 11px; }
+.check-req-row { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; color: var(--gold-bright); }
+.check-req-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--emerald); }
+.tabla-wrap { position: relative; width: 100%; background: var(--bg-surface); border: 1px solid var(--border-dim); border-radius: 16px; padding: 6px; overflow: hidden; }
+table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+th { border-bottom: 1px solid var(--border-gold); padding: 10px 4px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--gold-core); }
+th:nth-child(1) { width: 22%; } th:nth-child(2) { width: 14%; } th:nth-child(3) { width: 14%; } th:nth-child(4) { width: 17%; } th:nth-child(5) { width: 19%; } th:nth-child(6) { width: 14%; }
+td { border-bottom: 1px solid rgba(255,255,255,0.06); padding: 11px 4px; text-align: center; font-size: 13.5px; font-family: 'JetBrains Mono', monospace; word-break: break-word; }
+tr:last-child td { border-bottom: none; }
+.matricula-vuelo { font-size: 11px; color: var(--text-muted); margin-top: 3px; display: block; }
+.sub-hora-real { font-size: 10px; color: var(--text-muted); margin-top: 2px; display: block; }
+.tag-tipo-rotacion { display: inline-block; margin-top: 3px; padding: 1px 6px; border-radius: 5px; font-size: 9.5px; background: rgba(16,185,129,0.16); color: #6EE7B7; border: 1px solid rgba(16,185,129,0.38); }
+.tag-tipo-arribo { display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 5px; font-size: 9.5px; background: rgba(59,130,246,0.18); color: #93C5FD; border: 1px solid rgba(59,130,246,0.35); }
+.tag-tipo-salida { display: inline-block; margin-top: 3px; padding: 1px 5px; border-radius: 5px; font-size: 9.5px; background: rgba(200,170,110,0.18); color: var(--gold-bright); border: 1px solid rgba(200,170,110,0.42); }
+.hora-liberar-tabla { color: #6EE7B7; font-weight: 700; font-size: 12.5px; }
+.fila-pendiente { cursor: pointer; }
+.fila-pendiente:hover td { background: rgba(200,170,110,0.08); }
+.fila-cerrada td { color: var(--text-muted); background: rgba(255,255,255,0.015); cursor: not-allowed; opacity: 0.82; }
+.fila-reciente-cerrada td { animation: cierrePulso 2.4s ease-out; }
+@keyframes cierrePulso {
+0% { background: rgba(200, 170, 110, 0.24); color: #FEF3C7; }
+55% { background: rgba(16, 185, 129, 0.24); color: #ECFDF5; }
+100% { background: rgba(255, 255, 255, 0.015); }
+}
+.avion-cierre-over {
+position: absolute; left: 0; top: 0; width: 340px; height: 48px; pointer-events: none; z-index: 15;
+display: flex; align-items: center;
+transform: translate3d(var(--fly-start-x, -340px), var(--fly-y, 0px), 0);
+filter: drop-shadow(0 0 14px rgba(200, 170, 110, 0.5)) drop-shadow(0 0 10px rgba(16, 185, 129, 0.35));
+animation: sobrevueloEstelaDorada 2.35s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+.avion-cierre-over svg { width: 100%; height: 100%; overflow: visible; }
+@keyframes sobrevueloEstelaDorada {
+0% { transform: translate3d(var(--fly-start-x, -340px), var(--fly-y, 0px), 0); opacity: 0; }
+10% { opacity: 1; }
+88% { opacity: 1; }
+100% { transform: translate3d(var(--fly-end-x, 1000px), var(--fly-y, 0px), 0); opacity: 0; }
+}
+.estado-cerrado { color: var(--emerald); font-weight: 700; font-size: 11px; }
+.estado-pendiente { color: var(--amber); font-weight: 700; font-size: 11px; }
+
+/* BOTONES PROFESIONALES SIN EMOJIS */
+.botones { margin-top: 16px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .botones { grid-template-columns: 1fr; } }
+button { padding: 10px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; border: 1px solid var(--border-dim); border-radius: 10px; cursor: pointer; transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; }
+button:active { transform: scale(0.98); }
+.btn-ocultar { background: rgba(200,170,110,0.08); border-color: rgba(200,170,110,0.45); color: var(--gold-bright); }
+.btn-ocultar:hover { background: rgba(200,170,110,0.18); border-color: var(--gold-bright); box-shadow: 0 0 14px rgba(200,170,110,0.16); }
+.btn-guardar { background: linear-gradient(180deg, rgba(16,185,129,0.22) 0%, rgba(16,185,129,0.12) 100%); border-color: rgba(16,185,129,0.65); color: #A7F3D0; }
+.btn-guardar:hover { background: rgba(16,185,129,0.28); border-color: #34D399; box-shadow: 0 0 16px rgba(16,185,129,0.22); }
+.btn-cancelar { background: rgba(255,255,255,0.03); border-color: rgba(148,163,184,0.35); color: #CBD5E1; }
+.btn-cancelar:hover { background: rgba(239,68,68,0.14); border-color: rgba(248,113,113,0.55); color: #FECACA; }
+.btn-foto { background: linear-gradient(135deg, var(--gold-bright), var(--gold-core)); color: #050505; border: none; padding: 10px 16px; border-radius: 10px; margin-top: 6px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.8px; }
+.preview-foto { margin-top: 10px; max-width: 160px; border-radius: 10px; border: 1px solid var(--border-gold); display: none; }
+.subiendo-foto { color: var(--gold-bright); font-family: 'JetBrains Mono', monospace; font-size: 12px; margin-top: 6px; display: none; }
+.modal { position: fixed; inset: 0; z-index: 40; background: rgba(5,5,5,0.84); backdrop-filter: blur(12px); display: none; align-items: center; justify-content: center; padding: 15px; }
+.modal-contenido { background: linear-gradient(165deg, rgba(20,23,30,0.97) 0%, rgba(8,10,14,0.99) 100%); border: 1px solid var(--border-gold); border-radius: 18px; padding: 20px; width: 100%; max-width: 540px; max-height: 92vh; overflow-y: auto; }
+.modal-contenido h4 { margin-bottom: 12px; font-size: 16px; font-weight: 700; letter-spacing: 1.4px; text-transform: uppercase; color: var(--gold-bright); text-align: center; }
+.datos-vuelo-modal { padding: 10px 12px; margin-bottom: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border-dim); border-radius: 10px; text-align: center; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; line-height: 1.65; }
+.campo { margin-bottom: 11px; }
+label { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 600; color: var(--text-muted); }
+input, textarea { width: 100%; padding: 9px 11px; background: rgba(5,5,5,0.78); border: 1px solid var(--border-dim); border-radius: 10px; color: var(--text-main); font-family: 'JetBrains Mono', monospace; font-size: 13.5px; }
+textarea { min-height: 70px; resize: vertical; }
+.pie-pagina { position: fixed; bottom: 0; left: 0; width: 100%; z-index: 20; text-align: center; padding: 8px 12px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text-muted); background: rgba(8,10,14,0.92); border-top: 1px solid var(--border-dim); }
+</style>
+</head>
+<body>
+<div class="ambient-grid"></div>
+<div class="ambient-glow"></div>
+<div class="contenedor-todo">
+<div class="cabecera">ENCARGADO 1 — MIS VUELOS ASIGNADOS</div>
+<div class="estado-conexion" id="estado">
+<span id="textoEstado">Conectado — esperando mensajes...</span>
+<button id="btnPermisoNotif" class="btn-notif-permiso" type="button" onclick="solicitarPermisoNotificacion()" style="display:none;">Activar Notificaciones Android</button>
+</div>
+<div class="panel-radio">
+<div class="radio-titulo"><span id="luzRadio" class="luz-radio"></span>RADIO — MENSAJES RECIBIDOS</div>
+<div id="cajaMensajesRadio" class="caja-mensajes"><div style="color:var(--text-muted);">Esperando mensajes de ANAROBER...</div></div>
+</div>
+<div class="aviso-alerta" id="alertaGeneral">TENÉS VUELOS PENDIENTES — TOCÁ LA FILA PARA COMPLETAR</div>
+<div class="tabla-wrap" id="tablaWrap">
+<table>
+<thead>
+<tr>
+<th>ROTACIÓN<br>ARR / SAL</th>
+<th>HORA<br>SALIDA / STA</th>
+<th>DEBE<br>LIBERAR</th>
+<th>HORA<br>SUBIDA</th>
+<th>HORA<br>BAJADA</th>
+<th>ESTADO</th>
+</tr>
+</thead>
+<tbody id="cuerpoTabla"></tbody>
+</table>
+</div>
+</div>
+<div class="pie-pagina">AEROPARQUE 2026 — Encargado 1</div>
+
+<div class="modal" id="formularioCarga">
+<div class="modal-contenido">
+<h4>Completar datos del vuelo</h4>
+<div class="datos-vuelo-modal" id="datosVueloModal"></div>
+<div class="barra-visto-vuelo"><span>Visto por encargado:</span><strong id="horaVistoValor">-:-</strong></div>
+<div class="aviso-liberar" id="avisoLiberar"></div>
+
+<div class="progreso-wrap">
+<div class="progreso-header"><span>PROGRESO OPERATIVO</span><span id="porcentajeProgreso">0%</span></div>
+<div class="progreso-cuerpo-vertical">
+<div class="progreso-pista-vertical">
+<div class="progreso-riel-vertical"><div class="progreso-relleno-vertical" id="barraProgresoRelleno"></div></div>
+<svg class="avion-progreso-vertical" id="avionProgreso" viewBox="0 0 40 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="fuselajeOro" x1="20" y1="2" x2="20" y2="46" gradientUnits="userSpaceOnUse">
+<stop offset="0%" stop-color="#FFF2CC"/>
+<stop offset="55%" stop-color="#C8AA6E"/>
+<stop offset="100%" stop-color="#8E6F36"/>
+</linearGradient>
+</defs>
+<path d="M20 2 C22.4 2 23.6 5.4 23.8 10.5 L37.5 23.5 L37.5 27.5 L23.8 24.5 L23.8 36.5 L31 41.5 L31 44.5 L21.8 42.8 L20 46.5 L18.2 42.8 L9 44.5 L9 41.5 L16.2 36.5 L16.2 24.5 L2.5 27.5 L2.5 23.5 L16.2 10.5 C16.4 5.4 17.6 2 20 2 Z" fill="url(#fuselajeOro)" stroke="#10B981" stroke-width="1.2" stroke-linejoin="round"/>
+<line x1="20" y1="11" x2="20" y2="39" stroke="#050505" stroke-opacity="0.35" stroke-width="1.2"/>
+</svg>
+</div>
+<div class="progreso-hitos-resumen" id="resumenVerticalHitos">
+<div class="hito-marca" data-etapa="llegada"><span>01 · Arribo a aeronave</span><span>INICIO</span></div>
+<div class="hito-marca" data-etapa="servicios"><span>02 · Servicios y control</span><span>EN CURSO</span></div>
+<div class="hito-marca" data-etapa="subida"><span>03 · Hora de subida</span><span>CARGA</span></div>
+<div class="hito-marca" data-etapa="bajada"><span>04 · Hora de bajada</span><span>CIERRE</span></div>
+</div>
+</div>
+</div>
+
+<div class="checklist-grid" id="checklistHitos"></div>
+<div class="campo"><label>A quién se le entregó</label><input type="text" id="entregadoA" placeholder="Nombre / sector / referencia..."></div>
+<div class="campo">
+<div class="check-req-row"><input type="checkbox" id="gpsRequerido"><label for="gpsRequerido" style="margin:0; color:var(--gold-bright);">Personal GPS requerido (Nombre y apellido)</label></div>
+<input type="text" id="gpsPersonal" placeholder="Nombre y apellido del personal GPS...">
+</div>
+<div class="campo">
+<div class="check-req-row"><input type="checkbox" id="precintoRequerido"><label for="precintoRequerido" style="margin:0; color:var(--gold-bright);">Número de precinto requerido</label></div>
+<input type="text" id="precintoNumero" placeholder="Ej: PRE-98421...">
+</div>
+<div class="campo"><label>Hora de Subida</label><input type="time" id="horaSubida"></div>
+<div class="campo"><label>Hora de Bajada</label><input type="time" id="horaBajada"></div>
+<div class="campo"><label>Comentario / Observaciones</label><textarea id="comentario" placeholder="Escribí cualquier novedad..."></textarea></div>
+<div class="campo">
+<label>Foto del vuelo</label>
+<input type="file" id="fotoVuelo" accept="image/*" style="display:none" onchange="procesarFoto()">
+<button class="btn-foto" type="button" onclick="document.getElementById('fotoVuelo').click()">Seleccionar y Subir Foto</button>
+<div class="subiendo-foto" id="subiendoFoto">Subiendo foto...</div>
+<img class="preview-foto" id="vistaFoto" alt="Vista previa">
+</div>
+<div class="botones">
+<button class="btn-ocultar" type="button" onclick="ocultarModal()">OCULTAR</button>
+<button class="btn-guardar" type="button" onclick="guardarYCerrar()">GUARDAR Y CERRAR</button>
+<button class="btn-cancelar" type="button" onclick="cerrarModal()">CANCELAR</button>
+</div>
+</div>
+</div>
+
+<script>
+const MI_CODIGO = '01';
+const MI_NUMERO = '1';
+const MENSAJE_NOTIF_ANDROID = 'encargado 1 tiene nuevo vuelos';
+const RUTA_JSON = (SERVIDOR || '') + '/mensaje_actual.json';
+const STORAGE_PREFIX = `anarober_enc_${MI_CODIGO}_vuelo_`;
+const CATALOGO_STORAGE_KEY = 'anarober_catalogo_rotaciones_v1';
+
+const HITOS_DEFINICION = [
+{ key: 'llegadaAvion', label: 'Hora de llegada al avión', syncHora: null },
+{ key: 'faltaEscalera', label: 'Falta escalera', syncHora: null },
+{ key: 'faltaManga', label: 'Falta manga', syncHora: null },
+{ key: 'papaMovil', label: 'Papá móvil', syncHora: null },
+{ key: 'incucai', label: 'INCUCAI', syncHora: null },
+{ key: 'psa', label: 'PSA', syncHora: null },
+{ key: 'horaSubida', label: 'Hora de subida', syncHora: 'horaSubida' },
+{ key: 'cockpit', label: 'Cockpit', syncHora: null },
+{ key: 'aspirado', label: 'Aspirado', syncHora: null },
+{ key: 'hallazgo', label: 'Hallazgo', syncHora: null },
+{ key: 'horaBajada', label: 'Hora de bajada', syncHora: 'horaBajada' }
+];
+
+let mensajesProcesados = new Set();
+let misVuelos = [];
+let catalogoGlobalVuelos = [];
+let vueloActivo = null;
+let intervaloAlerta = null;
+let socketInstance = null;
+const vuelosNotificados = new Set();
+const estadosCerradosPrevios = new Map();
+const vuelosAnimadosRecientes = new Set();
+
+function limpiarTexto(valor) {
+if (valor === null || valor === undefined) return '';
+if (typeof valor === 'object') return limpiarTexto(valor.numero || valor.nro || valor.vuelo || valor.codigo || '');
+const txt = String(valor).trim();
+return (!txt || txt === '—' || txt === '-' || /^(null|undefined)$/i.test(txt)) ? '' : txt;
+}
+
+function buscarCampoDirecto(obj, claves) {
+if (!obj || typeof obj !== 'object') return '';
+for (const k of claves) {
+const val = limpiarTexto(obj[k]);
+if (val) return val;
+}
+return '';
+}
+
+function obtenerMatriculaLimpia(v) {
+return limpiarTexto(v && (v.matricula || v.mat || v.aeronave || v.tail || v)).toUpperCase() || '-';
+}
+
+function normalizarMatricula(v) {
+return limpiarTexto(v && (v.matricula || v.mat || v.aeronave || v.tail || v)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function normalizarHora(valor) {
+const txt = limpiarTexto(valor);
+if (!txt) return '';
+const m = txt.match(/(\d{1,2}):(\d{2})/);
+return m ? `${String(Number(m[1])).padStart(2, '0')}:${m[2]}` : txt;
+}
+
+function esVueloArribo(v) {
+if (!v) return false;
+if (v.esArribo === true) return true;
+return /^(ARRIBO|ARR)$/i.test(String(v.tipo || '').trim());
+}
+
+function buscarHoraEnCampos(obj, claves) {
+if (!obj || typeof obj !== 'object') return '';
+for (const k of claves) {
+const h = normalizarHora(obj[k]);
+if (h) return h;
+}
+for (const subKey of ['salida', 'salidas', 'vectra', 'datosSalida', 'rotacion']) {
+const sub = obj[subKey];
+if (sub && typeof sub === 'object') {
+const h = buscarHoraEnCampos(sub, claves);
+if (h) return h;
+}
+}
+return '';
+}
+
+function extraerHoraPrevistaDeObjeto(v) { return buscarHoraEnCampos(v, ['DT_ETDA', 'DT_STA']); }
+function extraerHoraRealDeObjeto(v) { return buscarHoraEnCampos(v, ['DT_ATDA', 'DT_ETA']); }
+
+function leerCatalogoLocal() {
+try {
+const raw = localStorage.getItem(CATALOGO_STORAGE_KEY);
+return raw ? JSON.parse(raw) : {};
+} catch (e) { return {}; }
+}
+
+function obtenerEntradaCatalogoVentana(mat) {
+if (!mat || typeof window.CATALOGO_ROTACIONES_VECTRA !== 'object' || !window.CATALOGO_ROTACIONES_VECTRA) return null;
+return window.CATALOGO_ROTACIONES_VECTRA[mat] || window.CATALOGO_ROTACIONES_VECTRA[mat.toUpperCase()] || null;
+}
+
+function guardarEnCatalogoLocal(lista) {
+if (!Array.isArray(lista)) return;
+const mapa = leerCatalogoLocal();
+lista.forEach((v) => {
+const mat = normalizarMatricula(v);
+const nro = limpiarTexto(v.nroVuelo || v.vuelo || '');
+if (!mat) return;
+mapa[mat] = mapa[mat] || { arribo: '', salida: '', prevista: '', real: '' };
+const arrDirecto = buscarCampoDirecto(v, ['nroArribo', 'vueloArribo', 'vuelo_arribo', 'arriboNro', 'numeroArribo', 'arribo']);
+const salDirecto = buscarCampoDirecto(v, ['nroSalida', 'vueloSalida', 'vuelo_salida', 'salidaNro', 'numeroSalida', 'salida']);
+const hPrev = extraerHoraPrevistaDeObjeto(v);
+const hReal = extraerHoraRealDeObjeto(v);
+if (esVueloArribo(v)) {
+mapa[mat].arribo = arrDirecto || nro || mapa[mat].arribo;
+if (salDirecto) mapa[mat].salida = salDirecto;
+} else {
+mapa[mat].salida = salDirecto || nro || mapa[mat].salida;
+if (arrDirecto) mapa[mat].arribo = arrDirecto;
+if (hPrev) mapa[mat].prevista = hPrev;
+if (hReal) mapa[mat].real = hReal;
+}
+});
+try { localStorage.setItem(CATALOGO_STORAGE_KEY, JSON.stringify(mapa)); } catch (e) {}
+}
+
+function claveRotacion(v) {
+const rotId = limpiarTexto(v && (v.rotacionId || v.idRotacion || v.turnoId || ''));
+if (rotId) return `ROT:${rotId}`;
+const mat = normalizarMatricula(v);
+if (mat) return `MAT:${mat}`;
+return `V:${limpiarTexto(v && (v.nroVuelo || v.vuelo || v.idVuelo))}`;
+}
+
+function resolverParDesdeCatalogos(mat, rotKey) {
+const pools = [
+...(Array.isArray(catalogoGlobalVuelos) ? catalogoGlobalVuelos : []),
+...(Array.isArray(misVuelos) ? misVuelos : [])
+];
+let arribo = '';
+let salida = '';
+
+for (const item of pools) {
+const mItem = normalizarMatricula(item);
+const kItem = claveRotacion(item);
+if ((mat && mItem === mat) || (rotKey && kItem === rotKey)) {
+const arr = buscarCampoDirecto(item, ['nroArribo', 'vueloArribo', 'vuelo_arribo', 'arriboNro', 'numeroArribo', 'arribo'])
+|| (esVueloArribo(item) ? limpiarTexto(item.nroVuelo || item.vuelo) : '');
+const sal = buscarCampoDirecto(item, ['nroSalida', 'vueloSalida', 'vuelo_salida', 'salidaNro', 'numeroSalida', 'salida'])
+|| (!esVueloArribo(item) ? limpiarTexto(item.nroVuelo || item.vuelo) : '');
+if (!arribo && arr) arribo = arr;
+if (!salida && sal) salida = sal;
+}
+}
+return { arribo, salida };
+}
+
+function agruparVuelosPorRotacion(lista) {
+const grupos = new Map();
+(Array.isArray(lista) ? lista : []).forEach((v) => {
+const keyRot = claveRotacion(v);
+if (!grupos.has(keyRot)) {
+grupos.set(keyRot, {
+...v,
+_rotKey: keyRot,
+_tramos: [],
+_arriboObj: null,
+_salidaObj: null
+});
+}
+const g = grupos.get(keyRot);
+g._tramos.push(v);
+const esArr = esVueloArribo(v);
+
+if (esArr) {
+g._arriboObj = v;
+} else {
+g._salidaObj = v;
+}
+
+if (v.posicion) g.posicion = v.posicion;
+if (v.matricula) g.matricula = v.matricula;
+if (v.horaSubida) g.horaSubida = v.horaSubida;
+if (v.horaBajada) g.horaBajada = v.horaBajada;
+if (extraerHoraPrevistaDeObjeto(v)) g.DT_ETDA = extraerHoraPrevistaDeObjeto(v);
+if (extraerHoraRealDeObjeto(v)) g.DT_ATDA = extraerHoraRealDeObjeto(v);
+});
+
+return Array.from(grupos.values()).map((g) => {
+const mat = normalizarMatricula(g);
+const winCat = obtenerEntradaCatalogoVentana(mat);
+const loc = mat ? leerCatalogoLocal()[mat] : null;
+const parCat = resolverParDesdeCatalogos(mat, g._rotKey);
+
+const arrEnTramo = g._arriboObj
+? (buscarCampoDirecto(g._arriboObj, ['nroArribo', 'vueloArribo', 'vuelo_arribo', 'arriboNro', 'numeroArribo', 'arribo']) || limpiarTexto(g._arriboObj.nroVuelo || g._arriboObj.vuelo))
+: buscarCampoDirecto(g, ['nroArribo', 'vueloArribo', 'vuelo_arribo', 'arriboNro', 'numeroArribo', 'arribo']);
+
+const salEnTramo = g._salidaObj
+? (buscarCampoDirecto(g._salidaObj, ['nroSalida', 'vueloSalida', 'vuelo_salida', 'salidaNro', 'numeroSalida', 'salida']) || limpiarTexto(g._salidaObj.nroVuelo || g._salidaObj.vuelo))
+: buscarCampoDirecto(g, ['nroSalida', 'vueloSalida', 'vuelo_salida', 'salidaNro', 'numeroSalida', 'salida']);
+
+const nroArribo = arrEnTramo
+|| parCat.arribo
+|| (winCat && buscarCampoDirecto(winCat, ['nroArribo', 'vueloArribo', 'arribo']))
+|| (loc && limpiarTexto(loc.arribo))
+|| '';
+
+const nroSalida = salEnTramo
+|| parCat.salida
+|| (winCat && buscarCampoDirecto(winCat, ['nroSalida', 'vueloSalida', 'salida']))
+|| (loc && limpiarTexto(loc.salida))
+|| '';
+
+const tieneArr = !!(g._arriboObj || nroArribo);
+const tieneSal = !!(g._salidaObj || nroSalida);
+const cerrado = g._tramos.every(t => !!t.cerrado);
+const nroVuelo = nroSalida || nroArribo || limpiarTexto(g.nroVuelo || g.vuelo || g._rotKey);
+
+return {
+...g,
+nroVuelo,
+nroArribo,
+nroSalida,
+cerrado,
+_esRotacionCompleta: tieneArr && tieneSal,
+_tipoUnificado: (tieneArr && tieneSal) ? 'ROTACIÓN' : (tieneArr ? 'ARRIBO' : 'SALIDA')
+};
+});
+}
+
+function obtenerNumeroArribo(v) { return limpiarTexto(v && v.nroArribo); }
+function obtenerNumeroSalida(v) { return limpiarTexto(v && v.nroSalida); }
+
+function obtenerDetalleSalida(v) {
+if (!v) return { principal: '-', prevista: '', real: '', fuente: '' };
+const pools = [v._salidaObj, v, v._arriboObj, ...(v._tramos || [])].filter(Boolean);
+let prevista = '';
+let real = '';
+for (const p of pools) {
+if (!prevista) prevista = extraerHoraPrevistaDeObjeto(p);
+if (!real) real = extraerHoraRealDeObjeto(p);
+}
+const mat = normalizarMatricula(v);
+const winCat = obtenerEntradaCatalogoVentana(mat);
+const loc = mat ? leerCatalogoLocal()[mat] : null;
+if (!prevista && winCat) prevista = extraerHoraPrevistaDeObjeto(winCat);
+if (!real && winCat) real = extraerHoraRealDeObjeto(winCat);
+if (!prevista && loc) prevista = normalizarHora(loc.prevista || loc.horaSalida || '');
+if (!real && loc) real = normalizarHora(loc.real || '');
+
+if (prevista) return { principal: prevista, prevista, real, fuente: 'PREVISTA' };
+if (real) return { principal: real, prevista: '', real, fuente: 'REAL' };
+
+for (const p of pools) {
+for (const c of [p.STA, p.sta, p.horaArribo, p.hora_arribo, p.ETA, p.eta, p.hora, p.horario]) {
+const h = normalizarHora(c);
+if (h) return { principal: h, prevista: '', real: '', fuente: 'STA' };
+}
+}
+return { principal: '-', prevista: '', real: '', fuente: '' };
+}
+
+function obtenerHoraSalidaOSta(v) { return obtenerDetalleSalida(v).principal; }
+function etiquetaTipoVuelo(v) { return v && v._tipoUnificado ? v._tipoUnificado : (esVueloArribo(v) ? 'ARRIBO' : 'SALIDA'); }
+function htmlBadgeTipo(v) {
+const t = etiquetaTipoVuelo(v);
+if (t === 'ROTACIÓN') return '<span class="tag-tipo-rotacion">ROTACIÓN</span>';
+return t === 'ARRIBO' ? '<span class="tag-tipo-arribo">ARRIBO</span>' : '<span class="tag-tipo-salida">SALIDA</span>';
+}
+
+function esAsignadoAMi(v) {
+if (!v) return false;
+const asig = String(v.encargadoAsignado ?? v.encargado ?? v.encargadoLote ?? '').trim().toLowerCase();
+return new Set([MI_CODIGO.toLowerCase(), MI_NUMERO.toLowerCase(), `encargado ${MI_NUMERO}`, `encargado${MI_CODIGO}`, 'todos', 'todo']).has(asig);
+}
+
+function claveVuelo(v) { return (v && v._rotKey) || limpiarTexto(v && (v.nroVuelo || v.vuelo || v.idVuelo)); }
+function firmaVuelo(v) { return `${claveVuelo(v)}|${obtenerNumeroArribo(v)}|${obtenerNumeroSalida(v)}|${obtenerHoraSalidaOSta(v)}`; }
+function filtrarVuelosEncargado(lista) { return agruparVuelosPorRotacion(Array.isArray(lista) ? lista.filter(esAsignadoAMi) : []); }
+
+function calcularLiberar(horaSalida) {
+const hNorm = normalizarHora(horaSalida);
+if (!hNorm || !hNorm.includes(':')) return '-';
+const [h, m] = hNorm.split(':').map(Number);
+if (isNaN(h) || isNaN(m)) return '-';
+const f = new Date(); f.setHours(h, m - 30, 0, 0);
+return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`;
+}
+
+function animarAvionEnFila(nroVuelo) {
+const wrap = document.getElementById('tablaWrap');
+const fila = document.querySelector(`tr[data-vuelo="${CSS.escape(nroVuelo)}"]`);
+if (!wrap || !fila) return;
+const wrapRect = wrap.getBoundingClientRect();
+const filaRect = fila.getBoundingClientRect();
+const alturaCapa = Math.max(44, filaRect.height);
+const relativeTop = filaRect.top - wrapRect.top + (filaRect.height - alturaCapa) / 2;
+const anchoAvion = Math.min(360, Math.max(240, wrapRect.width * 0.42));
+const startX = -anchoAvion - 20;
+const endX = wrapRect.width + 30;
+const planeEl = document.createElement('div');
+planeEl.className = 'avion-cierre-over';
+planeEl.style.width = `${anchoAvion}px`;
+planeEl.style.height = `${alturaCapa}px`;
+planeEl.style.setProperty('--fly-start-x', `${startX}px`);
+planeEl.style.setProperty('--fly-end-x', `${endX}px`);
+planeEl.style.setProperty('--fly-y', `${relativeTop.toFixed(1)}px`);
+planeEl.innerHTML = `<svg viewBox="0 0 340 48" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg"><rect x="0" y="3" width="286" height="42" rx="8" fill="rgba(200,170,110,0.35)" /><g transform="translate(210, 0)"><path d="M72 24 C72 21.5, 78 20.5, 92 20.5 L112 20.5 C120 20.5, 125 22.5, 127 24 C125 25.5, 120 27.5, 112 27.5 L92 27.5 C78 27.5, 72 26.5, 72 24 Z" fill="#F6E2B3" stroke="#10B981" stroke-width="1.2"/></g></svg>`;
+wrap.appendChild(planeEl);
+setTimeout(() => planeEl.remove(), 2450);
+}
+
+function detectarYAnimarNuevosCierres() {
+const clavesActuales = new Set();
+misVuelos.forEach(v => {
+const key = claveVuelo(v);
+if (!key) return;
+clavesActuales.add(key);
+const estaCerrado = !!v.cerrado;
+const estabaCerrado = estadosCerradosPrevios.get(key);
+if (estaCerrado && estabaCerrado === false && !vuelosAnimadosRecientes.has(key)) {
+vuelosAnimadosRecientes.add(key);
+const fila = document.querySelector(`tr[data-vuelo="${CSS.escape(key)}"]`);
+if (fila) {
+fila.classList.add('fila-reciente-cerrada');
+setTimeout(() => fila.classList.remove('fila-reciente-cerrada'), 2500);
+}
+animarAvionEnFila(key);
+setTimeout(() => vuelosAnimadosRecientes.delete(key), 2600);
+}
+estadosCerradosPrevios.set(key, estaCerrado);
+});
+for (const prevKey of estadosCerradosPrevios.keys()) {
+if (!clavesActuales.has(prevKey)) estadosCerradosPrevios.delete(prevKey);
+}
+}
+
+function actualizarTabla() {
+const cuerpo = document.getElementById('cuerpoTabla');
+if (!misVuelos.length) {
+cuerpo.innerHTML = '<tr><td colspan="6" style="padding:25px; color:var(--text-muted);">No tenés vuelos asignados</td></tr>';
+detectarYAnimarNuevosCierres();
+return;
+}
+cuerpo.innerHTML = misVuelos.map(v => {
+const key = claveVuelo(v);
+const cerrado = !!v.cerrado;
+const nroArr = obtenerNumeroArribo(v) || '-';
+const nroSal = obtenerNumeroSalida(v) || '-';
+const matTxt = obtenerMatriculaLimpia(v);
+const detSal = obtenerDetalleSalida(v);
+const hs = detSal.principal;
+const subHora = detSal.prevista && detSal.real && detSal.real !== detSal.prevista
+? `<span class="sub-hora-real">Real: ${detSal.real}</span>`
+: (detSal.fuente === 'REAL' ? `<span class="sub-hora-real">Real</span>` : '');
+const liberar = calcularLiberar(hs);
+const hSub = normalizarHora(v.horaSubida) || '-';
+const hBaj = normalizarHora(v.horaBajada) || '-';
+return `<tr class="${cerrado ? 'fila-cerrada' : 'fila-pendiente'}" data-vuelo="${key.replace(/"/g, '&quot;')}" ${!cerrado ? `onclick="abrir('${key.replace(/'/g, "\\'")}')"` : ''}>
+<td>
+<strong>ARRIBO:</strong> ${nroArr}<br>
+<strong>SALIDA:</strong> ${nroSal}<br>
+${htmlBadgeTipo(v)}<span class="matricula-vuelo">${matTxt}</span>
+</td>
+<td><strong>${hs}</strong>${subHora}</td>
+<td class="hora-liberar-tabla">${liberar}</td>
+<td>${hSub}</td>
+<td>${hBaj}</td>
+<td class="${cerrado ? 'estado-cerrado' : 'estado-pendiente'}">${cerrado ? 'CERRADO' : 'PENDIENTE'}</td>
+</tr>`;
+}).join('');
+detectarYAnimarNuevosCierres();
+}
+
+function horaActualHHMM() { const d = new Date(); return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`; }
+function leerBorrador(key) { try { return JSON.parse(localStorage.getItem(STORAGE_PREFIX + key) || 'null'); } catch (e) { return null; } }
+function guardarBorrador(key, d) { try { localStorage.setItem(STORAGE_PREFIX + key, JSON.stringify(d)); } catch (e) {} }
+function borrarBorrador(key) { try { localStorage.removeItem(STORAGE_PREFIX + key); } catch (e) {} }
+function crearBorradorVacio() { return { vistoAt: horaActualHHMM(), hitos: {}, entregadoA: '', gpsRequerido: false, gpsPersonal: '', precintoRequerido: false, precintoNumero: '', horaSubida: '', horaBajada: '', comentario: '' }; }
+
+function calcularPorcentaje(b) {
+if (!b) return 0;
+if (b.horaBajada || (b.hitos && b.hitos.horaBajada)) return 100;
+let m = 0;
+HITOS_DEFINICION.forEach(h => { if ((b.hitos && b.hitos[h.key]) || (h.syncHora === 'horaSubida' && b.horaSubida)) m += 1; });
+if (b.entregadoA && b.entregadoA.trim()) m += 0.5;
+if (b.gpsPersonal && b.gpsPersonal.trim()) m += 0.5;
+if (b.precintoNumero && b.precintoNumero.trim()) m += 0.5;
+return Math.min(95, Math.max(0, Math.round((m / (HITOS_DEFINICION.length + 1)) * 100)));
+}
+
+function actualizarBarraProgreso(b) {
+const pct = calcularPorcentaje(b);
+document.getElementById('porcentajeProgreso').textContent = `${pct}%`;
+document.getElementById('barraProgresoRelleno').style.height = `${pct}%`;
+document.getElementById('avionProgreso').style.top = `${pct}%`;
+
+const h = (b && b.hitos) || {};
+const etapas = [
+{ id: 'llegada', ok: !!h.llegadaAvion },
+{ id: 'servicios', ok: !!(h.psa || h.cockpit || h.aspirado || h.incucai) },
+{ id: 'subida', ok: !!(b && (b.horaSubida || h.horaSubida)) },
+{ id: 'bajada', ok: !!(b && (b.horaBajada || h.horaBajada)) }
+];
+etapas.forEach(et => {
+const el = document.querySelector(`.hito-marca[data-etapa="${et.id}"]`);
+if (!el) return;
+el.classList.toggle('completado', et.ok);
+const tag = el.lastElementChild;
+if (tag) tag.textContent = et.ok ? 'OK' : 'PEND';
+});
+}
+
+function renderChecklist(key, b) {
+const cont = document.getElementById('checklistHitos');
+cont.innerHTML = '';
+HITOS_DEFINICION.forEach(h => {
+const hora = b.hitos[h.key] || '';
+const btn = document.createElement('button');
+btn.type = 'button';
+btn.className = `hito-btn ${hora ? 'activo' : ''}`;
+btn.innerHTML = `<span>${h.label}</span><span class="hito-hora">${hora || '--:--'}</span>`;
+btn.addEventListener('click', () => {
+const act = leerBorrador(key) || crearBorradorVacio();
+if (act.hitos[h.key]) { delete act.hitos[h.key]; if (h.syncHora) { act[h.syncHora] = ''; document.getElementById(h.syncHora).value = ''; } }
+else { const ahora = horaActualHHMM(); act.hitos[h.key] = ahora; if (h.syncHora) { act[h.syncHora] = ahora; document.getElementById(h.syncHora).value = ahora; } }
+guardarBorrador(key, act); renderChecklist(key, act); actualizarBarraProgreso(act);
+});
+cont.appendChild(btn);
+});
+}
+
+function sincronizarCamposDesdeBorrador(key) {
+const b = leerBorrador(key) || crearBorradorVacio();
+b.hitos = b.hitos || {};
+guardarBorrador(key, b);
+document.getElementById('horaVistoValor').textContent = b.vistoAt;
+document.getElementById('entregadoA').value = b.entregadoA || '';
+document.getElementById('gpsRequerido').checked = !!b.gpsRequerido;
+document.getElementById('gpsPersonal').value = b.gpsPersonal || '';
+document.getElementById('precintoRequerido').checked = !!b.precintoRequerido;
+document.getElementById('precintoNumero').value = b.precintoNumero || '';
+document.getElementById('horaSubida').value = b.horaSubida || '';
+document.getElementById('horaBajada').value = b.horaBajada || '';
+document.getElementById('comentario').value = b.comentario || '';
+renderChecklist(key, b); actualizarBarraProgreso(b);
+}
+
+function persistirCambiosFormulario() {
+if (!vueloActivo) return;
+const key = claveVuelo(vueloActivo);
+const b = leerBorrador(key) || crearBorradorVacio();
+b.hitos = b.hitos || {};
+b.entregadoA = document.getElementById('entregadoA').value;
+b.gpsRequerido = document.getElementById('gpsRequerido').checked;
+b.gpsPersonal = document.getElementById('gpsPersonal').value;
+b.precintoRequerido = document.getElementById('precintoRequerido').checked;
+b.precintoNumero = document.getElementById('precintoNumero').value;
+b.horaSubida = document.getElementById('horaSubida').value;
+b.horaBajada = document.getElementById('horaBajada').value;
+b.comentario = document.getElementById('comentario').value;
+if (b.horaSubida && !b.hitos.horaSubida) b.hitos.horaSubida = b.horaSubida;
+if (b.horaBajada && !b.hitos.horaBajada) b.hitos.horaBajada = b.horaBajada;
+guardarBorrador(key, b); renderChecklist(key, b); actualizarBarraProgreso(b);
+}
+
+['entregadoA','gpsRequerido','gpsPersonal','precintoRequerido','precintoNumero','horaSubida','horaBajada','comentario'].forEach(id => {
+const el = document.getElementById(id);
+if (el) { el.addEventListener('input', persistirCambiosFormulario); el.addEventListener('change', persistirCambiosFormulario); }
+});
+
+function renderizarCabeceraModal(v) {
+const detSal = obtenerDetalleSalida(v);
+const nroArr = obtenerNumeroArribo(v) || '-';
+const nroSal = obtenerNumeroSalida(v) || '-';
+const matTxt = obtenerMatriculaLimpia(v);
+const posTxt = limpiarTexto(v.posicion) || '-';
+const hs = detSal.principal;
+const infoReal = detSal.real ? ` · <strong>Real:</strong> ${detSal.real}` : '';
+document.getElementById('datosVueloModal').innerHTML = `<strong>Arribo:</strong> ${nroArr} · <strong>Salida:</strong> ${nroSal} ${htmlBadgeTipo(v)}<br><strong>Matrícula:</strong> ${matTxt} · <strong>Posición:</strong> ${posTxt}<br><strong>Prevista / Salida:</strong> ${hs}${infoReal}`;
+document.getElementById('avisoLiberar').innerHTML = `ROTACIÓN ${matTxt} · ARRIBO: ${nroArr} · SALIDA: ${nroSal} · HORA: ${hs}<br>DEBE LIBERAR A LAS: ${calcularLiberar(hs)} (30 min antes)`;
+}
+
+window.abrir = function(nro) {
+vueloActivo = misVuelos.find(v => claveVuelo(v) === nro);
+if (!vueloActivo) return;
+const key = claveVuelo(vueloActivo);
+renderizarCabeceraModal(vueloActivo);
+sincronizarCamposDesdeBorrador(key);
+document.getElementById('formularioCarga').style.display = 'flex';
+};
+window.ocultarModal = () => { persistirCambiosFormulario(); document.getElementById('formularioCarga').style.display = 'none'; };
+window.cerrarModal = () => { document.getElementById('formularioCarga').style.display = 'none'; vueloActivo = null; };
+
+window.guardarYCerrar = function() {
+if (!vueloActivo || !socketInstance) return;
+persistirCambiosFormulario();
+const key = claveVuelo(vueloActivo);
+const b = leerBorrador(key) || crearBorradorVacio();
+const gpsReq = document.getElementById('gpsRequerido').checked;
+const gpsPersonal = document.getElementById('gpsPersonal').value.trim();
+const precintoReq = document.getElementById('precintoRequerido').checked;
+const precintoNumero = document.getElementById('precintoNumero').value.trim();
+if (gpsReq && !gpsPersonal) return alert('Completá el nombre y apellido del personal GPS.');
+if (precintoReq && !precintoNumero) return alert('Completá el número de precinto.');
+const hSub = document.getElementById('horaSubida').value;
+const hBaj = document.getElementById('horaBajada').value;
+const detSal = obtenerDetalleSalida(vueloActivo);
+const nroArrFinal = obtenerNumeroArribo(vueloActivo) || '-';
+const nroSalFinal = obtenerNumeroSalida(vueloActivo) || '-';
+vueloActivo.cerrado = true;
+if (hSub) vueloActivo.horaSubida = hSub;
+if (hBaj) vueloActivo.horaBajada = hBaj;
+estadosCerradosPrevios.set(key, false);
+
+const tramos = (vueloActivo._tramos && vueloActivo._tramos.length) ? vueloActivo._tramos : [vueloActivo];
+tramos.forEach((tramo) => {
+const nroTramo = limpiarTexto(tramo.nroVuelo || tramo.vuelo) || (esVueloArribo(tramo) ? nroArrFinal : nroSalFinal) || key;
+socketInstance.emit('cerrarVuelo', {
+nroVuelo: nroTramo,
+vuelo: tramo.vuelo || nroTramo,
+rotacionId: tramo.rotacionId || vueloActivo.rotacionId,
+nroArribo: nroArrFinal,
+nroSalida: nroSalFinal,
+tipo: tramo.tipo || etiquetaTipoVuelo(vueloActivo),
+esArribo: esVueloArribo(tramo),
+matricula: obtenerMatriculaLimpia(vueloActivo),
+posicion: vueloActivo.posicion,
+horaSalida: detSal.principal,
+prevista: detSal.prevista || undefined,
+real: detSal.real || undefined,
+horaSubida: hSub,
+horaBajada: hBaj,
+comentario: document.getElementById('comentario').value.trim(),
+encargadoAsignado: MI_CODIGO,
+cerrado: true,
+vistoAt: b.vistoAt,
+checklist: b.hitos,
+entregadoA: document.getElementById('entregadoA').value.trim(),
+gpsRequerido: gpsReq, gpsPersonal, precintoRequerido: precintoReq, precintoNumero
+});
+});
+borrarBorrador(key); actualizarTabla(); controlarAlerta(); window.cerrarModal();
+};
+
+async function procesarFoto() {
+const arch = document.getElementById('fotoVuelo').files[0];
+if (!arch || !vueloActivo) return;
+document.getElementById('subiendoFoto').style.display = 'block';
+const img = new Image(); img.src = URL.createObjectURL(arch); await new Promise(r => img.onload = r);
+const c = document.createElement('canvas'); c.width = 1024; c.height = c.width * img.height / img.width;
+c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+const bin = atob(c.toDataURL('image/jpeg', 0.8).split(',')[1]);
+const bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+await fetch(`${SERVIDOR || ''}/subir-foto?vuelo=${encodeURIComponent(claveVuelo(vueloActivo))}`, { method: 'POST', body: bytes });
+document.getElementById('subiendoFoto').style.display = 'none';
+const v = document.getElementById('vistaFoto'); v.src = URL.createObjectURL(arch); v.style.display = 'block';
+alert('Foto subida');
+}
+
+function reproducirAlerta() {
+if (!misVuelos.some(v => !v.cerrado) || !('speechSynthesis' in window)) return;
+speechSynthesis.cancel();
+const m = new SpeechSynthesisUtterance(MENSAJE_NOTIF_ANDROID); m.lang = 'es-AR'; speechSynthesis.speak(m);
+}
+function controlarAlerta() {
+const hay = misVuelos.some(v => !v.cerrado);
+document.getElementById('alertaGeneral').style.display = hay ? 'block' : 'none';
+if (hay && !intervaloAlerta) {
+reproducirAlerta();
+intervaloAlerta = setInterval(() => { if (misVuelos.some(v => !v.cerrado)) reproducirAlerta(); else { clearInterval(intervaloAlerta); intervaloAlerta = null; } }, 10000);
+} else if (!hay && intervaloAlerta) { clearInterval(intervaloAlerta); intervaloAlerta = null; }
+}
+
+function actualizarBotonPermisoNotif() {
+const btn = document.getElementById('btnPermisoNotif');
+if (!btn || !('Notification' in window)) return;
+btn.style.display = Notification.permission === 'granted' ? 'none' : 'inline-block';
+}
+async function solicitarPermisoNotificacion() {
+if (!('Notification' in window)) return;
+if (Notification.permission === 'default') { try { await Notification.requestPermission(); } catch (e) {} }
+actualizarBotonPermisoNotif();
+}
+
+function dispararNotificacionAndroid(detalle = '') {
+const cuerpo = detalle ? `${MENSAJE_NOTIF_ANDROID} (${detalle})` : MENSAJE_NOTIF_ANDROID;
+try { if ('vibrate' in navigator) navigator.vibrate([450, 150, 450, 150, 650]); } catch (e) {}
+try { if (window.Android && typeof window.Android.mostrarNotificacion === 'function') window.Android.mostrarNotificacion(MENSAJE_NOTIF_ANDROID, cuerpo); } catch (e) {}
+if ('Notification' in window && Notification.permission === 'granted') {
+try { new Notification(MENSAJE_NOTIF_ANDROID, { body: cuerpo, tag: 'encargado-1-nuevos-vuelos', renotify: true }); } catch (e) {}
+}
+}
+
+async function leerJSON() {
+try {
+const res = await fetch(`${RUTA_JSON}?t=${Date.now()}`);
+if (!res.ok) return;
+const msg = await res.json();
+const dest = (msg.destino || '').trim().toUpperCase();
+if (!['TODOS', 'ENCARGADO 1', 'ENCARGADO01'].includes(dest) || mensajesProcesados.has(msg.id)) return;
+mensajesProcesados.add(msg.id);
+const caja = document.getElementById('cajaMensajesRadio');
+const div = document.createElement('div');
+div.className = 'mensaje-entrada';
+div.innerHTML = `<strong>[${new Date().toLocaleTimeString('es-AR', {hour:'2-digit',minute:'2-digit'})}] ${msg.remitente}:</strong> ${msg.texto}`;
+caja.appendChild(div); caja.scrollTop = caja.scrollHeight;
+} catch (e) {}
+}
+
+function completarHorariosFaltantesEnMisVuelos() {
+if (!Array.isArray(misVuelos) || !misVuelos.length) return false;
+let cambio = false;
+const mapaLocal = leerCatalogoLocal();
+
+misVuelos = misVuelos.map(v => {
+const detActual = obtenerDetalleSalida(v);
+if (detActual.principal !== '-') return v;
+
+const mat = normalizarMatricula(v);
+const winCat = obtenerEntradaCatalogoVentana(mat);
+const loc = mat ? mapaLocal[mat] : null;
+const poolMatch = (Array.isArray(catalogoGlobalVuelos) ? catalogoGlobalVuelos : []).find(
+item => normalizarMatricula(item) === mat
+);
+
+const nuevaPrev =
+extraerHoraPrevistaDeObjeto(poolMatch) ||
+extraerHoraPrevistaDeObjeto(winCat) ||
+normalizarHora(loc && (loc.prevista || loc.DT_ETDA || loc.horaSalida)) ||
+'';
+
+const nuevaReal =
+extraerHoraRealDeObjeto(poolMatch) ||
+extraerHoraRealDeObjeto(winCat) ||
+normalizarHora(loc && (loc.real || loc.DT_ATDA)) ||
+'';
+
+if (!nuevaPrev && !nuevaReal) return v;
+
+cambio = true;
+return {
+...v,
+DT_ETDA: v.DT_ETDA || nuevaPrev || '',
+DT_ATDA: v.DT_ATDA || nuevaReal || '',
+prevista: v.prevista || nuevaPrev || '',
+real: v.real || nuevaReal || ''
+};
+});
+
+if (cambio) {
+actualizarTabla();
+if (vueloActivo) {
+const actualizado = misVuelos.find(item => claveVuelo(item) === claveVuelo(vueloActivo));
+if (actualizado) {
+vueloActivo = actualizado;
+renderizarCabeceraModal(vueloActivo);
+}
+}
+}
+return cambio;
+}
+
+async function intentarCargarCatalogoRemoto() {
+try {
+const res = await fetch(`${SERVIDOR || ''}/catalogo_rotaciones.json?t=${Date.now()}`);
+if (!res.ok) return;
+const data = await res.json();
+if (Array.isArray(data)) {
+catalogoGlobalVuelos = data;
+guardarEnCatalogoLocal(data);
+} else if (data && typeof data === 'object') {
+const mapa = leerCatalogoLocal();
+Object.entries(data).forEach(([mat, par]) => {
+const k = normalizarMatricula(mat);
+if (!k || !par) return;
+mapa[k] = {
+arribo: buscarCampoDirecto(par, ['arribo', 'nroArribo', 'vueloArribo']) || (mapa[k] && mapa[k].arribo) || '',
+salida: buscarCampoDirecto(par, ['salida', 'nroSalida', 'vueloSalida']) || (mapa[k] && mapa[k].salida) || '',
+prevista: extraerHoraPrevistaDeObjeto(par) || (mapa[k] && mapa[k].prevista) || '',
+real: extraerHoraRealDeObjeto(par) || (mapa[k] && mapa[k].real) || ''
+};
+});
+localStorage.setItem(CATALOGO_STORAGE_KEY, JSON.stringify(mapa));
+}
+misVuelos = filtrarVuelosEncargado(misVuelos.flatMap(v => v._tramos || v));
+completarHorariosFaltantesEnMisVuelos();
+actualizarTabla();
+} catch (e) {}
+}
+
+async function consultarHorarioSalidaCada20s() {
+const tienePendientesSinHora = misVuelos.some(v => !v.cerrado && obtenerHoraSalidaOSta(v) === '-');
+if (!tienePendientesSinHora) return;
+if (socketInstance && socketInstance.connected) {
+socketInstance.emit('pedirCatalogoVuelos');
+}
+await intentarCargarCatalogoRemoto();
+completarHorariosFaltantesEnMisVuelos();
+}
+
+function aplicarListaVuelos(todos) {
+const arr = Array.isArray(todos) ? todos : [];
+guardarEnCatalogoLocal(arr);
+misVuelos = filtrarVuelosEncargado(arr);
+misVuelos.forEach(v => {
+const f = firmaVuelo(v);
+if (!v.cerrado && !vuelosNotificados.has(f)) { vuelosNotificados.add(f); dispararNotificacionAndroid(`${obtenerMatriculaLimpia(v)} ${obtenerNumeroArribo(v) || '-'}/${obtenerNumeroSalida(v) || '-'}`); }
+});
+completarHorariosFaltantesEnMisVuelos();
+actualizarTabla(); controlarAlerta();
+}
+
+function pedirVuelos() {
+if (socketInstance && socketInstance.connected) {
+socketInstance.emit('pedirTodosMisVuelos', MI_CODIGO);
+socketInstance.emit('pedirCatalogoVuelos');
+}
+}
+
+function esperarSocket() {
+if (typeof io === 'undefined') return setTimeout(esperarSocket, 150);
+const socket = io(SERVIDOR, { transports: ['websocket', 'polling'] });
+socketInstance = socket;
+socket.on('connect', () => { document.getElementById('estado').classList.remove('desconectado'); document.getElementById('textoEstado').textContent = 'Conectado — leyendo mensajes...'; pedirVuelos(); intentarCargarCatalogoRemoto(); });
+socket.on('disconnect', () => { document.getElementById('estado').classList.add('desconectado'); document.getElementById('textoEstado').textContent = 'Desconectado'; });
+socket.on('listaVuelos', aplicarListaVuelos);
+socket.on('vuelosActualizados', d => aplicarListaVuelos(d && d.vuelos));
+socket.on('vuelos-nuevos-asignados', d => { const enc = String((d && d.encargado) || '').toLowerCase(); if ([MI_CODIGO, MI_NUMERO, 'todos'].includes(enc)) aplicarListaVuelos(d.vuelos); });
+socket.on('catalogoVuelos', d => { if (Array.isArray(d)) { catalogoGlobalVuelos = d; guardarEnCatalogoLocal(d); misVuelos = filtrarVuelosEncargado(misVuelos.flatMap(v => v._tramos || v)); completarHorariosFaltantesEnMisVuelos(); actualizarTabla(); } });
+socket.on('todosLosVuelos', d => { if (Array.isArray(d)) { catalogoGlobalVuelos = d; guardarEnCatalogoLocal(d); misVuelos = filtrarVuelosEncargado(misVuelos.flatMap(v => v._tramos || v)); completarHorariosFaltantesEnMisVuelos(); actualizarTabla(); } });
+socket.on('limpiezaTotalRealizada', () => { misVuelos = []; vuelosNotificados.clear(); estadosCerradosPrevios.clear(); actualizarTabla(); controlarAlerta(); pedirVuelos(); });
+socket.on('vueloAsignado', () => pedirVuelos());
+socket.on('vueloCerrado', pedirVuelos);
+}
+
+window.addEventListener('pointermove', e => { document.documentElement.style.setProperty('--mouse-x', `${e.clientX}px`); document.documentElement.style.setProperty('--mouse-y', `${e.clientY}px`); }, { passive: true });
+actualizarBotonPermisoNotif();
+window.addEventListener('pointerdown', solicitarPermisoNotificacion, { once: true });
+setInterval(leerJSON, 2000);
+setInterval(pedirVuelos, 3000);
+setInterval(intentarCargarCatalogoRemoto, 15000);
+setInterval(consultarHorarioSalidaCada20s, 20000);
+esperarSocket();
+</script>
+</body>
+</html>

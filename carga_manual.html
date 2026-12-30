@@ -1,0 +1,1094 @@
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta http-equiv="ngrok-skip-browser-warning" content="true">
+<title>ANAROBER — CONSOLA DE CARGA</title>
+<script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+<style>
+*, *::before, *::after {
+margin: 0;
+padding: 0;
+box-sizing: border-box;
+-webkit-tap-highlight-color: rgba(11, 77, 162, 0.12);
+}:root {
+--app-blue: #0b4da2;
+--app-blue-dark: #073573;
+--app-blue-soft: #eaf2fc;
+--page-bg: #eef2f6;
+--card-bg: #ffffff;
+--row-bg: #f8fafc;
+--ink-primary: #0f172a;
+--ink-secondary: #475569;
+--ink-muted: #64748b;
+--border-subtle: #e2e8f0;
+--border-card: #d5dee9;
+--ok-bg: #ecfdf5;
+--ok-border: #a7f3d0;
+--ok-ink: #16a34a;
+--ok-dot: #22c55e;
+--err-bg: #fef2f2;
+--err-border: #fecaca;
+--err-ink: #dc2626;
+--err-dot: #ef4444;
+--warn-bg: #fffbeb;
+--warn-border: #fde68a;
+--warn-ink: #d97706;
+--warn-dot: #f59e0b;
+--gris-asignado: #9ca3af;
+--bg-asignado: #f3f4f6;
+--radius-xl: 16px;
+--radius-lg: 12px;
+--radius-md: 8px;
+--radius-pill: 9999px;
+--shadow-card: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+html, body {
+min-height: 100%;
+width: 100%;
+background-color: var(--page-bg);
+color: var(--ink-primary);
+font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+font-size: 14px;
+line-height: 1.5;
+padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+max-width: 1200px;
+margin: 0 auto;
+overflow-x: hidden;
+}
+
+.encabezado-pagina {
+background: linear-gradient(135deg, var(--app-blue-dark) 0%, var(--app-blue) 100%);
+border-radius: var(--radius-xl);
+padding: 16px 18px;
+margin-bottom: 16px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 10px 14px;
+color: white;
+}
+
+.marca-bloque {
+display: flex;
+align-items: center;
+gap: 12px;
+min-width: 0;
+flex: 1 1 220px;
+}
+
+.icono-app {
+width: 40px;
+height: 40px;
+flex-shrink: 0;
+border-radius: 10px;
+background: rgba(255,255,255,0.2);
+display: flex;
+align-items: center;
+justify-content: center;
+font-weight: 800;
+font-size: 16px;
+}
+
+.titulo-pagina {
+font-size: 17px;
+font-weight: 700;
+line-height: 1.25;
+}
+
+.subtitulo-app {
+font-size: 12px;
+opacity: 0.85;
+margin-top: 2px;
+}
+
+.estado-conexion {
+display: flex;
+align-items: center;
+gap: 8px;
+font-size: 13px;
+font-weight: 700;
+background: transparent;
+padding: 0;
+flex-shrink: 0;
+color: #ffffff;
+}
+
+.estado-dot {
+width: 10px;
+height: 10px;
+border-radius: 50%;
+background: var(--warn-dot);
+animation: pulso 1.4s infinite;
+}
+
+.conectado #textoEstado {
+color: #4ade80;
+}
+
+.conectado .estado-dot {
+background: var(--ok-dot);
+}
+
+.desconectado #textoEstado {
+color: #fca5a5;
+}
+
+.desconectado .estado-dot {
+background: var(--err-dot);
+}
+
+@keyframes pulso {
+0%, 100% { opacity: 1; }
+50% { opacity: 0.25; }
+}
+</style>
+
+</head>
+<body>
+<div class="encabezado-pagina">
+<div class="marca-bloque">
+<div class="icono-app">AR</div>
+<div>
+<div class="titulo-pagina">ANAROBER — CONSOLA DE CARGA</div>
+<div class="subtitulo-app">Consola operativa · Control de vuelos</div>
+</div>
+</div>
+<div id="estadoConexion" class="estado-conexion estado-aviso">
+<span class="estado-dot"></span>
+<span id="textoEstado">Sincronizando...</span>
+</div>
+</div>
+<style>
+.tarjeta {
+background: var(--card-bg);
+border-radius: var(--radius-xl);
+padding: 16px;
+margin-bottom: 16px;
+box-shadow: var(--shadow-card);
+border: 1px solid var(--border-subtle);
+}.tarjeta-titulo {
+font-size: 13px;
+font-weight: 700;
+color: var(--ink-secondary);
+text-transform: uppercase;
+letter-spacing: 0.4px;
+padding-bottom: 12px;
+margin-bottom: 14px;
+border-bottom: 1px solid var(--border-subtle);
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 8px;
+}
+
+.titulo-con-icono {
+display: inline-flex;
+align-items: center;
+gap: 8px;
+}
+
+.icono-titulo-fijos {
+width: 16px;
+height: 16px;
+flex-shrink: 0;
+stroke: var(--app-blue);
+stroke-width: 2.2;
+fill: none;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+
+.meta-vectra-estado {
+font-size: 12px;
+font-weight: 500;
+text-transform: none;
+color: var(--ink-muted);
+display: flex;
+flex-wrap: wrap;
+gap: 8px 12px;
+align-items: center;
+}
+
+.pill-sync {
+background: var(--row-bg);
+padding: 3px 8px;
+border-radius: var(--radius-pill);
+font-size: 11px;
+border: 1px solid var(--border-subtle);
+}
+
+.barra-tabs {
+display: flex;
+flex-wrap: wrap;
+background: var(--app-blue);
+border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+padding: 6px 6px 0;
+gap: 4px;
+margin-bottom: 0;
+}
+
+.tab-boton {
+flex: 1 1 auto;
+min-height: 40px;
+padding: 9px 14px;
+background: transparent;
+border: none;
+color: rgba(255,255,255,0.8);
+font-size: 13px;
+font-weight: 600;
+cursor: pointer;
+border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+transition: all 0.15s ease;
+text-align: center;
+}
+
+.tab-boton:hover {
+color: white;
+background: rgba(255,255,255,0.12);
+}
+
+.tab-boton.activo {
+background: var(--card-bg);
+color: var(--app-blue);
+font-weight: 700;
+}
+
+.cuerpo-vectra {
+background: var(--card-bg);
+border: 1px solid var(--border-subtle);
+border-top: none;
+border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+padding: 14px;
+margin-bottom: 4px;
+}
+
+.barra-superior {
+display: flex;
+gap: 10px;
+margin-bottom: 14px;
+flex-wrap: wrap;
+align-items: stretch;
+}
+
+.buscar-input,
+.campo-input {
+width: 100%;
+min-height: 42px;
+padding: 10px 12px;
+border: 1px solid var(--border-subtle);
+border-radius: var(--radius-md);
+font-size: 15px;
+font-family: inherit;
+background: #ffffff;
+color: var(--ink-primary);
+}
+
+.buscar-input {
+flex: 1 1 200px;
+width: auto;
+}
+
+.buscar-input:focus,
+.campo-input:focus {
+outline: none;
+border-color: var(--app-blue);
+box-shadow: 0 0 0 3px rgba(11, 77, 162, 0.1);
+}
+
+.campo-label {
+font-weight: 700;
+font-size: 12px;
+display: block;
+margin-bottom: 6px;
+color: var(--ink-secondary);
+}
+
+.lote-form {
+display: flex;
+flex-wrap: wrap;
+gap: 14px;
+align-items: flex-end;
+}
+
+.lote-campo-encargado {
+flex: 1 1 200px;
+min-width: 0;
+}
+
+.lote-campo-imp {
+flex: 2 1 220px;
+min-width: 0;
+}
+
+.grilla-manual {
+display: grid;
+grid-template-columns: repeat(3, minmax(0, 1fr));
+gap: 12px;
+margin-bottom: 12px;
+}
+
+.campo-span-2 {
+grid-column: span 2;
+}
+
+.boton {
+min-height: 42px;
+padding: 10px 16px;
+border: none;
+border-radius: var(--radius-md);
+font-size: 13px;
+font-weight: 600;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 6px;
+}
+
+.boton-secundario {
+background: var(--row-bg);
+color: var(--ink-primary);
+border: 1px solid var(--border-subtle);
+}
+
+.boton-secundario:hover {
+background: var(--border-subtle);
+}
+
+.boton-principal {
+background: var(--app-blue);
+color: white;
+}
+
+.boton-principal:hover {
+background: var(--app-blue-dark);
+}
+
+.boton-asignar-circular {
+background: transparent;
+border: none;
+padding: 2px 6px;
+min-height: auto;
+display: inline-flex;
+flex-direction: column;
+align-items: center;
+justify-content: center;
+gap: 5px;
+cursor: pointer;
+color: var(--app-blue);
+font-size: 12px;
+font-weight: 700;
+flex-shrink: 0;
+transition: transform 0.12s ease;
+}
+
+.boton-asignar-circular:hover .circulo-flecha {
+background: var(--app-blue-dark);
+transform: translateY(-2px);
+}
+
+.boton-asignar-circular:active .circulo-flecha {
+transform: scale(0.95);
+}
+
+.circulo-flecha {
+width: 52px;
+height: 52px;
+border-radius: 50%;
+background: var(--app-blue);
+color: #ffffff;
+display: flex;
+align-items: center;
+justify-content: center;
+box-shadow: 0 4px 12px rgba(11, 77, 162, 0.28);
+transition: background 0.15s ease, transform 0.12s ease;
+}
+
+.circulo-flecha svg {
+width: 22px;
+height: 22px;
+stroke: #ffffff;
+stroke-width: 2.5;
+fill: none;
+stroke-linecap: round;
+stroke-linejoin: round;
+}
+
+.boton-peligro {
+background: #fee2e2;
+color: #b91c1c;
+width: 100%;
+margin-top: 8px;
+}
+
+.boton-peligro:hover {
+background: #fecaca;
+}
+
+.btn-toggle-manual {
+width: 100%;
+justify-content: space-between;
+text-align: left;
+}
+
+.grilla {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+gap: 10px;
+max-height: 55vh;
+overflow-y: auto;
+-webkit-overflow-scrolling: touch;
+padding-right: 2px;
+}
+
+.item-vuelo {
+border: 1px solid var(--border-subtle);
+border-radius: var(--radius-md);
+padding: 12px;
+cursor: pointer;
+transition: all 0.15s ease;
+background: white;
+min-width: 0;
+}
+
+.item-vuelo:hover {
+border-color: var(--app-blue);
+}
+
+.item-vuelo.seleccionado {
+background: var(--app-blue-soft);
+border-color: var(--app-blue);
+}
+
+.item-vuelo.asignado {
+background: var(--bg-asignado);
+color: var(--gris-asignado);
+cursor: not-allowed;
+opacity: 0.75;
+}
+
+.item-vuelo.asignado:hover {
+border-color: var(--border-subtle);
+}
+
+.item-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+margin-bottom: 6px;
+}
+
+.matricula {
+font-weight: 700;
+font-size: 15px;
+word-break: break-word;
+}
+
+.check-icon {
+width: 22px;
+height: 22px;
+flex-shrink: 0;
+border-radius: 50%;
+border: 2px solid #ccc;
+display: flex;
+align-items: center;
+justify-content: center;
+font-size: 12px;
+color: transparent;
+}
+
+.item-vuelo.seleccionado .check-icon {
+background: var(--app-blue);
+border-color: var(--app-blue);
+color: white;
+}
+
+.item-vuelo.asignado .check-icon {
+border-color: #ddd;
+background: #f9fafb;
+}
+
+.vuelo-numero {
+font-size: 12px;
+color: var(--ink-secondary);
+margin-bottom: 6px;
+word-break: break-word;
+}
+
+.item-meta {
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 6px;
+padding-top: 6px;
+border-top: 1px solid var(--border-subtle);
+font-size: 11px;
+}
+
+.badge {
+padding: 2px 8px;
+border-radius: var(--radius-pill);
+font-size: 10px;
+font-weight: 600;
+text-transform: uppercase;
+flex-shrink: 0;
+}
+
+.badge.salida {
+background: var(--app-blue-soft);
+color: var(--app-blue);
+}
+
+.badge.arribo {
+background: #dcfce7;
+color: #166534;
+}
+
+.item-vuelo.asignado .badge {
+background: #e5e7eb;
+color: #6b7280;
+}
+
+@media (max-width: 720px) {
+.grilla-manual {
+grid-template-columns: 1fr;
+}
+
+.campo-span-2 {
+grid-column: span 1;
+}
+}
+
+@media (max-width: 640px) {
+html, body {
+font-size: 15px;
+padding: env(safe-area-inset-top) 0 max(16px, env(safe-area-inset-bottom)) 0;
+max-width: 100%;
+background-color: var(--card-bg);
+}
+
+.encabezado-pagina {
+border-radius: 0;
+margin-bottom: 0;
+padding: 16px 14px;
+}
+
+.titulo-pagina {
+font-size: 16px;
+}
+
+.tarjeta {
+padding: 16px 14px;
+margin-bottom: 0;
+border-radius: 0;
+border-left: none;
+border-right: none;
+border-top: none;
+box-shadow: none;
+border-bottom: 8px solid var(--page-bg);
+}
+
+.barra-tabs {
+border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
+.grilla {
+grid-template-columns: repeat(2, minmax(0, 1fr));
+gap: 8px;
+max-height: 62vh;
+}
+
+.item-vuelo {
+padding: 11px;
+}
+
+.matricula {
+font-size: 15px;
+}
+
+.barra-superior .boton {
+width: 100%;
+}
+
+.lote-form {
+align-items: stretch;
+}
+
+.lote-form .boton-asignar-circular {
+width: 100%;
+padding-top: 8px;
+}
+
+#panelCargaManual .boton-principal {
+width: 100%;
+}
+
+.boton-peligro {
+border-radius: 0;
+margin-top: 0;
+min-height: 48px;
+}
+}
+</style>
+
+<div class="tarjeta">
+<div class="tarjeta-titulo">
+<span>VUELOS DESDE VECTRA · SELECCIÓN MÚLTIPLE</span>
+<div class="meta-vectra-estado">
+<span id="contadorVectra">0 vuelos · 0 seleccionados</span>
+<span id="ultimaSyncVectra" class="pill-sync">Sync: --:--:--</span>
+</div>
+</div>    <div class="barra-tabs">
+<button class="tab-boton activo" data-filtro="SALIDA">🛫 Salidas</button>
+<button class="tab-boton" data-filtro="ARRIBO">🛬 Arribos</button>
+<button class="tab-boton" data-filtro="TODOS">Todos</button>
+</div>
+    <div class="cuerpo-vectra">
+<div class="barra-superior">
+<input type="text" id="buscarVectra" class="buscar-input" placeholder="Buscar matrícula o vuelo...">
+<button id="btnLimpiarSeleccion" class="boton boton-secundario">Limpiar selección</button>
+</div>
+<div id="grillaVectra" class="grilla">
+<div style="padding:20px; color:var(--ink-muted);">Esperando datos de VECTRA...</div>
+</div>
+</div></div>
+<div class="tarjeta">
+<div class="tarjeta-titulo">
+<span class="titulo-con-icono">
+<svg class="icono-titulo-fijos" viewBox="0 0 24 24" aria-hidden="true">
+<path d="M9 11l3 3L22 4"></path>
+<path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+</svg>
+<span>VUELOS SELECCIONADOS PARA ASIGNAR (FIJOS)</span>
+</span>
+<span id="contadorFijos">0 vuelos</span>
+</div>
+<div id="grillaFijos" class="grilla">
+<div style="padding:20px; color:var(--ink-muted);">Todavía no seleccionaste ningún vuelo</div>
+</div>
+</div><div class="tarjeta">
+<div class="tarjeta-titulo">
+<span>ASIGNACIÓN EN LOTE</span>
+</div>
+<div class="lote-form">
+<div class="lote-campo-encargado">
+<label class="campo-label">Encargado para seleccionados</label>
+<select id="encargadoLote" class="campo-input">
+<option value="">— Seleccioná encargado —</option>
+<option value="01">🔵 Encargado 1 — PÉREZ</option>
+<option value="02">🟢 Encargado 2 — SÁNCHEZ</option>
+<option value="03">🟡 Encargado 3 — VERA</option>
+<option value="04">🟠 Encargado 4 — MARÍA</option>
+<option value="05">🔴 Encargado 5 — TOTA</option>
+<option value="todos">🌐 Todos los Encargados</option>
+</select>
+</div>
+<div class="lote-campo-imp">
+<label class="campo-label">IMP / Observaciones lote</label>
+<input type="text" id="impLote" class="campo-input" placeholder="Observación común para todos...">
+</div>
+<button id="btnAsignarSeleccionados" type="button" class="boton-asignar-circular" aria-label="Asignar seleccionados">
+<span class="circulo-flecha" aria-hidden="true">
+<svg viewBox="0 0 24 24">
+<path d="M12 19V5"></path>
+<path d="M5 12l7-7 7 7"></path>
+</svg>
+</span>
+<span>Asignar</span>
+</button>
+</div>
+</div>
+<div class="tarjeta">
+<button id="btnToggleManual" class="boton boton-secundario btn-toggle-manual">
+<span>Datos del vuelo (Carga manual)</span>
+<span id="iconoToggleManual">▼ Mostrar</span>
+</button>
+<div id="panelCargaManual" style="display:none; margin-top:14px; padding-top:14px; border-top:1px solid var(--border-subtle);">
+<div class="grilla-manual">
+<div>
+<label class="campo-label">N° Salida</label>
+<input type="text" id="vueloSalida" class="campo-input" placeholder="ej: AR1234">
+</div>
+<div>
+<label class="campo-label">N° Arribo</label>
+<input type="text" id="vueloArribo" class="campo-input" placeholder="ej: AR1234">
+</div>
+<div>
+<label class="campo-label">Matrícula</label>
+<input type="text" id="matricula" class="campo-input" placeholder="ej: LV-FOO">
+</div>
+</div>
+<div class="grilla-manual">
+<div>
+<label class="campo-label">Posición</label>
+<input type="text" id="posicion" class="campo-input" placeholder="ej: M12">
+</div>
+<div>
+<label class="campo-label">Hora salida</label>
+<input type="time" id="horaSalida" class="campo-input">
+</div>
+<div>
+<label class="campo-label">Hora arribo / STA</label>
+<input type="time" id="horaArribo" class="campo-input">
+</div>
+</div>
+<div class="grilla-manual">
+<div>
+<label class="campo-label">Asignar a encargado</label>
+<select id="encargadoAsignado" class="campo-input">
+<option value="">— Seleccioná encargado —</option>
+<option value="01">🔵 Encargado 1 — PÉREZ</option>
+<option value="02">🟢 Encargado 2 — SÁNCHEZ</option>
+<option value="03">🟡 Encargado 3 — VERA</option>
+<option value="04">🟠 Encargado 4 — MARÍA</option>
+<option value="05">🔴 Encargado 5 — TOTA</option>
+<option value="todos">🌐 Todos los Encargados</option>
+</select>
+</div>
+<div class="campo-span-2">
+<label class="campo-label">IMP / Observaciones</label>
+<textarea id="imp" rows="3" class="campo-input" placeholder="Observaciones del vuelo..."></textarea>
+</div>
+</div>
+<button id="btnGuardar" class="boton boton-principal">Asignar vuelo</button>
+</div>
+</div><button id="btnLimpiarTodo" class="boton boton-peligro">Limpiar pantalla completa</button>
+
+<div id="mensaje" style="margin-top:16px; padding:12px; border-radius:var(--radius-md); display:none; font-weight:700; text-align:center;"></div>
+<script>
+const socket = io();
+let vuelosVectra = [];
+let vuelosFijos = [];
+let filtroActual = 'SALIDA';
+let busquedaTexto = '';
+
+function limpiarCampoVuelo(val) {
+  if (val === null || val === undefined) return '';
+  if (typeof val === 'object') return limpiarCampoVuelo(val.numero || val.nro || val.vuelo || val.codigo || '');
+  const s = String(val).trim();
+  return (!s || s === '—' || s === '-' || /^(null|undefined)$/i.test(s)) ? '' : s;
+}
+
+function normalizarMatriculaCarga(v) {
+  return limpiarCampoVuelo(v && (v.matricula || v.mat || v.aeronave || v)).toUpperCase().replace(/[^A-Z0-9]/g, '');
+}
+
+function esTipoArriboCarga(v) {
+  if (!v) return false;
+  if (v.esArribo === true) return true;
+  return /^(ARRIBO|ARR)$/i.test(String(v.tipo || '').trim());
+}
+
+function buscarParPorMatriculaCarga(v) {
+  const mat = normalizarMatriculaCarga(v);
+  if (!mat) return { salida: '', arribo: '' };
+  let salida = '';
+  let arribo = '';
+  for (const o of vuelosVectra) {
+    if (normalizarMatriculaCarga(o) !== mat) continue;
+    const nro = limpiarCampoVuelo(o.nroVuelo || o.vuelo || o.numero);
+    if (esTipoArriboCarga(o)) {
+      if (!arribo) arribo = limpiarCampoVuelo(o.nroArribo || o.vueloArribo || o.arribo || nro);
+    } else {
+      if (!salida) salida = limpiarCampoVuelo(o.nroSalida || o.vueloSalida || o.salida || nro);
+    }
+  }
+  return { salida, arribo };
+}
+
+function obtenerNumeroSalidaVectra(v) {
+  const directo = [v.nroSalida, v.vueloSalida, v.nro_salida, v.vuelo_salida, v.salida].map(limpiarCampoVuelo).find(Boolean);
+  if (directo) return directo;
+  if (!esTipoArriboCarga(v)) {
+    const propio = [v.vuelo, v.nroVuelo, v.numero].map(limpiarCampoVuelo).find(Boolean);
+    if (propio) return propio;
+  }
+  return buscarParPorMatriculaCarga(v).salida;
+}
+
+function obtenerNumeroArriboVectra(v) {
+  const directo = [v.nroArribo, v.vueloArribo, v.nro_arribo, v.vuelo_arribo, v.arribo].map(limpiarCampoVuelo).find(Boolean);
+  if (directo) return directo;
+  if (esTipoArriboCarga(v)) {
+    const propio = [v.vuelo, v.nroVuelo, v.numero].map(limpiarCampoVuelo).find(Boolean);
+    if (propio) return propio;
+  }
+  return buscarParPorMatriculaCarga(v).arribo;
+}
+
+function obtenerNumeroVueloPorContexto(v, contextoTipo = filtroActual) {
+  const tipoEfectivo = contextoTipo === 'TODOS' ? (esTipoArriboCarga(v) ? 'ARRIBO' : 'SALIDA') : contextoTipo;
+  if (tipoEfectivo === 'ARRIBO') {
+    return obtenerNumeroArriboVectra(v) || limpiarCampoVuelo(v.vuelo || v.nroVuelo) || '—';
+  }
+  return obtenerNumeroSalidaVectra(v) || limpiarCampoVuelo(v.vuelo || v.nroVuelo) || '—';
+}
+
+function mostrarMensaje(texto, tipo = 'ok') {
+const m = document.getElementById('mensaje');
+m.textContent = texto;
+m.style.display = 'block';
+if(tipo === 'ok') {
+m.style.background = 'var(--ok-bg)';
+m.style.color = 'var(--ok-ink)';
+m.style.border = '1px solid var(--ok-border)';
+} else if(tipo === 'error') {
+m.style.background = 'var(--err-bg)';
+m.style.color = 'var(--err-ink)';
+m.style.border = '1px solid var(--err-border)';
+}
+setTimeout(() => { m.style.display = 'none'; }, 3500);
+}
+
+function actualizarGrillaFijos() {
+const grilla = document.getElementById('grillaFijos');
+grilla.innerHTML = '';
+
+if (vuelosFijos.length === 0) {
+grilla.innerHTML = `<div style="padding:20px; color:var(--ink-muted);">Todavía no seleccionaste ningún vuelo</div>`;
+document.getElementById('contadorFijos').textContent = '0 vuelos';
+return;
+}
+
+vuelosFijos.forEach((vuelo, indice) => {
+const item = document.createElement('div');
+item.className = 'item-vuelo seleccionado';
+const nroMostrar = obtenerNumeroVueloPorContexto(vuelo, vuelo.tipo || 'TODOS');
+
+item.innerHTML = `
+<div class="item-top">
+<span class="matricula">${vuelo.matricula || '—'}</span>
+<div class="check-icon">✓</div>
+</div>
+<div class="vuelo-numero">${nroMostrar}</div>
+<div class="item-meta">
+<span class="badge ${vuelo.tipo === 'SALIDA' ? 'salida' : 'arribo'}">${vuelo.tipo}</span>
+<span>${vuelo.posicion || '—'}</span>
+</div>
+`;
+item.addEventListener('click', () => {
+vuelosFijos.splice(indice, 1);
+actualizarGrillaFijos();
+dibujarGrilla();
+actualizarContadores();
+});
+
+grilla.appendChild(item);
+});
+
+document.getElementById('contadorFijos').textContent = `${vuelosFijos.length} vuelos`;
+}
+
+function actualizarContadores() {
+document.getElementById('contadorVectra').textContent = `${vuelosVectra.length} vuelos · ${vuelosFijos.length} seleccionados`;
+}
+
+function dibujarGrilla() {
+const grilla = document.getElementById('grillaVectra');
+grilla.innerHTML = '';
+
+const q = busquedaTexto.trim().toLowerCase();
+let vuelosFiltrados = vuelosVectra.filter(v => {
+const cumpleFiltro = filtroActual === 'TODOS' || v.tipo === filtroActual;
+if (!cumpleFiltro) return false;
+if (!q) return true;
+const mat = String(v.matricula || '').toLowerCase();
+const sal = obtenerNumeroSalidaVectra(v).toLowerCase();
+const arr = obtenerNumeroArriboVectra(v).toLowerCase();
+const base = String(v.vuelo || v.nroVuelo || '').toLowerCase();
+return mat.includes(q) || sal.includes(q) || arr.includes(q) || base.includes(q);
+});
+
+if (vuelosFiltrados.length === 0) {
+grilla.innerHTML = `<div style="padding:20px; color:var(--ink-muted);">No hay vuelos para mostrar</div>`;
+return;
+}
+
+vuelosFiltrados.forEach(vuelo => {
+const item = document.createElement('div');
+item.className = 'item-vuelo';
+
+if (vuelo.encargado && vuelo.encargado !== '') {
+item.classList.add('asignado');
+}
+
+const yaEstaFijo = vuelosFijos.some(f => f.idVuelo === vuelo.idVuelo);
+if (yaEstaFijo) {
+item.classList.add('seleccionado');
+}
+
+const nroMostrar = obtenerNumeroVueloPorContexto(vuelo, filtroActual);
+
+item.innerHTML = `
+<div class="item-top">
+<span class="matricula">${vuelo.matricula || '—'}</span>
+<div class="check-icon">✓</div>
+</div>
+<div class="vuelo-numero">${nroMostrar}</div>
+<div class="item-meta">
+<span class="badge ${vuelo.tipo === 'SALIDA' ? 'salida' : 'arribo'}">${vuelo.tipo}</span>
+<span>${vuelo.posicion || '—'}</span>
+</div>
+`;
+item.addEventListener('click', () => {
+if (vuelo.encargado && vuelo.encargado !== '') return;
+
+const indice = vuelosFijos.findIndex(f => f.idVuelo === vuelo.idVuelo);
+if (indice >= 0) {
+vuelosFijos.splice(indice, 1);
+} else {
+vuelosFijos.push(vuelo);
+}
+
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+});
+
+grilla.appendChild(item);
+});
+}
+
+socket.on('vuelos_vectra', (datos) => {
+vuelosVectra = Array.isArray(datos) ? datos : [];
+document.getElementById('ultimaSyncVectra').textContent = 'Sync: ' + new Date().toLocaleTimeString('es-AR');
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+});
+
+socket.on('limpiezaTotalRealizada', () => {
+vuelosFijos = [];
+document.getElementById('impLote').value = '';
+document.getElementById('encargadoLote').value = '';
+
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+mostrarMensaje('La pantalla fue limpiada completamente ✅', 'ok');
+});
+
+socket.on('connect', () => {
+document.getElementById('textoEstado').textContent = 'Conectado';
+document.getElementById('estadoConexion').classList.remove('estado-aviso');
+document.getElementById('estadoConexion').classList.add('conectado');
+});
+
+socket.on('disconnect', () => {
+document.getElementById('textoEstado').textContent = 'Desconectado';
+document.getElementById('estadoConexion').classList.remove('conectado');
+document.getElementById('estadoConexion').classList.add('desconectado');
+});
+
+document.querySelectorAll('.tab-boton').forEach(boton => {
+boton.addEventListener('click', () => {
+document.querySelectorAll('.tab-boton').forEach(b => b.classList.remove('activo'));
+boton.classList.add('activo');
+filtroActual = boton.dataset.filtro;
+dibujarGrilla();
+});
+});
+
+document.getElementById('buscarVectra').addEventListener('input', (e) => {
+busquedaTexto = e.target.value;
+dibujarGrilla();
+});
+
+document.getElementById('btnLimpiarSeleccion').addEventListener('click', () => {
+vuelosFijos = [];
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+});
+
+document.getElementById('btnAsignarSeleccionados').addEventListener('click', () => {
+const encargado = document.getElementById('encargadoLote').value;
+const imp = document.getElementById('impLote').value;
+
+if (!encargado) {
+mostrarMensaje('Tenés que seleccionar un encargado', 'error');
+return;
+}
+
+if (vuelosFijos.length === 0) {
+mostrarMensaje('Tenés que seleccionar al menos un vuelo', 'error');
+return;
+}
+
+const ids = vuelosFijos.map(v => v.idVuelo);
+socket.emit('asignar_lote', { idsVuelos: ids, encargado: encargado, imp: imp });
+
+vuelosFijos = [];
+document.getElementById('impLote').value = '';
+
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+mostrarMensaje('Vuelos asignados correctamente ✅', 'ok');
+});
+
+document.getElementById('btnToggleManual').addEventListener('click', () => {
+const panel = document.getElementById('panelCargaManual');
+const icono = document.getElementById('iconoToggleManual');
+if(panel.style.display === 'none') {
+panel.style.display = 'block';
+icono.textContent = '▲ Ocultar';
+} else {
+panel.style.display = 'none';
+icono.textContent = '▼ Mostrar';
+}
+});
+
+document.getElementById('btnGuardar').addEventListener('click', () => {
+const vueloSalida = document.getElementById('vueloSalida').value;
+const vueloArribo = document.getElementById('vueloArribo').value;
+const matricula = document.getElementById('matricula').value;
+const posicion = document.getElementById('posicion').value;
+const horaSalida = document.getElementById('horaSalida').value;
+const horaArribo = document.getElementById('horaArribo').value;
+const encargado = document.getElementById('encargadoAsignado').value;
+const imp = document.getElementById('imp').value;
+
+if (!matricula) {
+mostrarMensaje('La matrícula es obligatoria', 'error');
+return;
+}
+
+socket.emit('carga_manual', {
+vueloSalida, vueloArribo, matricula, posicion, horaSalida, horaArribo, encargado, imp
+});
+
+document.getElementById('vueloSalida').value = '';
+document.getElementById('vueloArribo').value = '';
+document.getElementById('matricula').value = '';
+document.getElementById('posicion').value = '';
+document.getElementById('horaSalida').value = '';
+document.getElementById('horaArribo').value = '';
+document.getElementById('encargadoAsignado').value = '';
+document.getElementById('imp').value = '';
+
+mostrarMensaje('Vuelo cargado manualmente ✅', 'ok');
+});
+
+document.getElementById('btnLimpiarTodo').addEventListener('click', () => {
+socket.emit('limpiarDespuesInforme');
+vuelosFijos = [];
+document.getElementById('impLote').value = '';
+document.getElementById('encargadoLote').value = '';
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+});
+
+dibujarGrilla();
+actualizarGrillaFijos();
+actualizarContadores();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta http-equiv="ngrok-skip-browser-warning" content="true">
+<title>ENCARGADO 2 — MIS VUELOS ASIGNADOS // ANAROBER</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="http://localhost:8080/config.js"></script>
+<script>
+let SERVIDOR = '';
+function actualizarDireccion() {
+    if (typeof DIRECCION_BASE !== 'undefined') {
+        SERVIDOR = DIRECCION_BASE;
+    }
+}
+actualizarDireccion();
+setInterval(actualizarDireccion, 3000);
+</script>
+<script>
+document.write('<script src="' + (typeof DIRECCION_BASE !== 'undefined' ? DIRECCION_BASE : '') + '/socket.io/socket.io.js"><\/script>');
+</script>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+
+:root {
+    --bg-void: #040507;
+    --bg-surface: rgba(15, 17, 22, 0.78);
+    --bg-surface-hover: rgba(24, 27, 35, 0.94);
+    --border-dim: rgba(255, 255, 255, 0.08);
+    --border-gold: rgba(212, 175, 106, 0.45);
+    --gold-core: #D4AF6A;
+    --gold-bright: #F6E2B3;
+    --gold-deep: #8E6F36;
+    --text-main: #F8FAFC;
+    --text-muted: #8892A6;
+    --emerald: #10B981;
+    --amber: #F59E0B;
+    --danger: #EF4444;
+    --mouse-x: 50%;
+    --mouse-y: 50%;
+}
+
+html, body {
+    min-height: 100%;
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--bg-void);
+    color: var(--text-main);
+    font-size: 15px;
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+}
+
+.ambient-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 36px 36px;
+    mask-image: radial-gradient(circle 420px at var(--mouse-x) var(--mouse-y), black 15%, rgba(0,0,0,0.25) 65%, transparent 100%);
+    -webkit-mask-image: radial-gradient(circle 420px at var(--mouse-x) var(--mouse-y), black 15%, rgba(0,0,0,0.25) 65%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.ambient-glow {
+    position: fixed;
+    top: -180px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 640px;
+    height: 360px;
+    background: radial-gradient(ellipse at center, rgba(212, 175, 106, 0.14) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+}
+
+.contenedor-todo {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 18px 12px 68px;
+}
+
+.cabecera {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border-gold);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    text-align: center;
+    border-radius: 14px;
+    background: linear-gradient(160deg, rgba(212, 175, 106, 0.1) 0%, rgba(12, 14, 19, 0.92) 100%);
+    box-shadow: 0 14px 30px -15px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(246, 226, 179, 0.2);
+    color: var(--gold-bright);
+}
+
+.estado-conexion {
+    padding: 9px 14px;
+    margin-bottom: 14px;
+    background: rgba(16, 185, 129, 0.08);
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    border-radius: 12px;
+    color: #6EE7B7;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    backdrop-filter: blur(12px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.estado-conexion.desconectado {
+    background: rgba(239, 68, 68, 0.1);
+    border-color: rgba(239, 68, 68, 0.4);
+    color: #FCA5A5;
+}
+
+.btn-notif-permiso {
+    padding: 4px 10px;
+    font-size: 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-gold);
+    background: rgba(212, 175, 106, 0.16);
+    color: var(--gold-bright);
+    cursor: pointer;
+}
+
+.panel-radio {
+    background: var(--bg-surface);
+    border: 1px solid var(--border-dim);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 16px 32px -18px rgba(0, 0, 0, 0.85);
+}
+
+.radio-titulo {
+    color: var(--gold-bright);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.luz-radio {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #3F4656;
+    transition: all 0.25s ease;
+}
+
+.luz-activa {
+    background: var(--emerald);
+    box-shadow: 0 0 10px var(--emerald);
+}
+
+.caja-mensajes {
+    background: rgba(4, 5, 7, 0.65);
+    border: 1px solid var(--border-dim);
+    padding: 10px 12px;
+    height: 120px;
+    overflow-y: auto;
+    border-radius: 10px;
+    margin-top: 8px;
+    font-family: 'JetBrains Mono', monospace;
+}
+
+.mensaje-entrada {
+    padding: 7px 2px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    font-size: 12.5px;
+    color: var(--text-main);
+    line-height: 1.45;
+}
+
+.mensaje-entrada strong {
+    color: var(--gold-core);
+}
+
+.mensaje-entrada:last-child {
+    border-bottom: none;
+}
+
+.aviso-alerta {
+    padding: 11px 14px;
+    margin-bottom: 14px;
+    background: rgba(239, 68, 68, 0.12);
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: 12px;
+    color: #FCA5A5;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    text-align: center;
+    font-size: 12.5px;
+    letter-spacing: 0.6px;
+    display: none;
+}
+
+.aviso-liberar {
+    padding: 9px 12px;
+    margin-bottom: 10px;
+    background: rgba(16, 185, 129, 0.1);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: 10px;
+    color: #6EE7B7;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.meta-recepcion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    background: rgba(212, 175, 106, 0.09);
+    border: 1px solid var(--border-gold);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11.5px;
+    color: var(--gold-bright);
+}
+
+/* Barra vertical lateral (arriba hacia abajo) para móviles */
+.cuerpo-operativo-grid {
+    display: grid;
+    grid-template-columns: 44px 1fr;
+    gap: 10px;
+    align-items: stretch;
+    margin-bottom: 12px;
+}
+
+.ruta-vertical-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px 0;
+}
+
+.ruta-vertical-pct {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--gold-bright);
+    margin-bottom: 6px;
+    white-space: nowrap;
+}
+
+.ruta-vertical-track {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+    width: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    margin: 12px 0;
+}
+
+.ruta-vertical-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0%;
+    border-radius: 999px;
+    background: linear-gradient(180deg, var(--gold-bright), var(--gold-core), var(--emerald));
+    box-shadow: 0 0 12px rgba(212, 175, 106, 0.5);
+    transition: height 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ruta-avion-vertical {
+    position: absolute;
+    left: 50%;
+    top: 0%;
+    transform: translate(-50%, -50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #1C2029, #07090D);
+    border: 1.5px solid var(--gold-bright);
+    box-shadow: 0 0 14px rgba(246, 226, 179, 0.55), 0 0 8px rgba(16, 185, 129, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 4;
+}
+
+.ruta-avion-vertical svg {
+    width: 22px;
+    height: 22px;
+}
+
+.checklist-vuelo {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.item-operativo {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 8px 9px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-dim);
+    transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.item-operativo.cumplido {
+    border-color: rgba(16, 185, 129, 0.48);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.item-izq {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex: 1;
+}
+
+.item-orden {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--gold-core);
+    font-weight: 700;
+    min-width: 15px;
+}
+
+.item-label-check {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+    color: var(--text-main);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+.item-label-check input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--emerald);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.item-der {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+}
+
+.input-hora-item {
+    width: 86px !important;
+    padding: 5px 5px !important;
+    font-size: 11.5px !important;
+    text-align: center;
+}
+
+.badge-hora-item {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: #6EE7B7;
+    background: rgba(16, 185, 129, 0.14);
+    border: 1px solid rgba(16, 185, 129, 0.35);
+    border-radius: 7px;
+    padding: 3px 5px;
+    min-width: 48px;
+    text-align: center;
+}
+
+.tabla-wrap {
+    position: relative;
+    width: 100%;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-dim);
+    border-radius: 16px;
+    padding: 6px;
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    box-shadow: 0 20px 40px -18px rgba(0, 0, 0, 0.9);
+    overflow: hidden;
+}
+
+table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+}
+
+th {
+    border: none;
+    border-bottom: 1px solid var(--border-gold);
+    padding: 10px 4px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 11px;
+    letter-spacing: 0.6px;
+    color: var(--gold-core);
+}
+
+th:nth-child(1) { width: 16%; }
+th:nth-child(2) { width: 17%; }
+th:nth-child(3) { width: 17%; }
+th:nth-child(4) { width: 17%; }
+th:nth-child(5) { width: 19%; }
+th:nth-child(6) { width: 14%; }
+
+td {
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding: 11px 4px;
+    text-align: center;
+    font-size: 13.5px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--text-main);
+    word-break: break-word;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+.matricula-vuelo {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    display: block;
+}
+
+.hora-liberar-tabla {
+    color: #6EE7B7;
+    font-weight: 700;
+    font-size: 12.5px;
+}
+
+.fila-pendiente, .fila-en-curso {
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.fila-pendiente:hover td, .fila-en-curso:hover td {
+    background: rgba(212, 175, 106, 0.08);
+}
+
+.fila-cerrada td {
+    color: var(--text-muted);
+    background: rgba(255, 255, 255, 0.015);
+    cursor: not-allowed;
+    opacity: 0.8;
+}
+
+.fila-reciente-cerrada td {
+    animation: cierrePulso 2.4s ease-out;
+}
+
+@keyframes cierrePulso {
+    0% {
+        background: rgba(212, 175, 106, 0.22);
+        color: #FEF3C7;
+    }
+    55% {
+        background: rgba(16, 185, 129, 0.24);
+        color: #ECFDF5;
+    }
+    100% {
+        background: rgba(255, 255, 255, 0.015);
+    }
+}
+
+.avion-cierre-over {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 340px;
+    height: 48px;
+    pointer-events: none;
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    transform: translate3d(var(--fly-start-x, -340px), var(--fly-y, 0px), 0);
+    filter: drop-shadow(0 0 14px rgba(212, 175, 106, 0.45)) drop-shadow(0 0 10px rgba(16, 185, 129, 0.35));
+    animation: sobrevueloEstelaDorada 2.35s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.avion-cierre-over svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+}
+
+@keyframes sobrevueloEstelaDorada {
+    0% {
+        transform: translate3d(var(--fly-start-x, -340px), var(--fly-y, 0px), 0);
+        opacity: 0;
+    }
+    10% {
+        opacity: 1;
+    }
+    88% {
+        opacity: 1;
+    }
+    100% {
+        transform: translate3d(var(--fly-end-x, 1000px), var(--fly-y, 0px), 0);
+        opacity: 0;
+    }
+}
+
+.estado-cerrado {
+    color: var(--emerald);
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.estado-pendiente {
+    color: var(--amber);
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.estado-curso {
+    color: var(--gold-bright);
+    font-weight: 700;
+    font-size: 11px;
+}
+
+.botones {
+    margin-top: 12px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+}
+
+button {
+    padding: 9px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-ocultar {
+    background: rgba(212, 175, 106, 0.14);
+    border-color: var(--border-gold);
+    color: var(--gold-bright);
+}
+
+.btn-editar {
+    background: rgba(59, 130, 246, 0.15);
+    border-color: rgba(96, 165, 250, 0.5);
+    color: #93C5FD;
+}
+
+.btn-editar.activo {
+    background: rgba(245, 158, 11, 0.24);
+    border-color: var(--amber);
+    color: #FDE68A;
+}
+
+.btn-guardar {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #6EE7B7;
+}
+
+.btn-guardar:hover {
+    background: rgba(16, 185, 129, 0.26);
+}
+
+.btn-cancelar {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #FCD34D;
+}
+
+.btn-cancelar:hover {
+    background: rgba(245, 158, 11, 0.22);
+}
+
+.btn-foto {
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold-core));
+    color: #050507;
+    border: none;
+    padding: 9px 15px;
+    border-radius: 10px;
+    cursor: pointer;
+    margin-top: 6px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.btn-foto:hover {
+    filter: brightness(1.06);
+}
+
+.preview-foto {
+    margin-top: 10px;
+    max-width: 160px;
+    border-radius: 10px;
+    border: 1px solid var(--border-gold);
+    display: none;
+}
+
+.subiendo-foto {
+    color: var(--gold-bright);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    margin-top: 6px;
+    display: none;
+}
+
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(4, 5, 7, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 10px;
+}
+
+.modal-contenido {
+    background: linear-gradient(165deg, rgba(20, 23, 30, 0.97) 0%, rgba(8, 10, 14, 0.99) 100%);
+    border: 1px solid var(--border-gold);
+    border-radius: 18px;
+    padding: 16px 14px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 93vh;
+    overflow-y: auto;
+    box-shadow: 0 28px 60px -15px rgba(0, 0, 0, 0.95);
+}
+
+.modal-contenido h4 {
+    margin-bottom: 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    text-align: center;
+}
+
+.datos-vuelo-modal {
+    padding: 9px 10px;
+    margin-bottom: 9px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--text-main);
+}
+
+.campo {
+    margin-bottom: 10px;
+}
+
+label {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-muted);
+}
+
+input, textarea {
+    width: 100%;
+    padding: 8px 10px;
+    background: rgba(4, 5, 7, 0.75);
+    border: 1px solid var(--border-dim);
+    border-radius: 10px;
+    color: var(--text-main);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+}
+
+input:disabled, textarea:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+input:focus, textarea:focus {
+    outline: none;
+    border-color: var(--border-gold);
+}
+
+textarea {
+    min-height: 64px;
+    resize: vertical;
+}
+
+.pie-pagina {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    z-index: 20;
+    text-align: center;
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.8px;
+    color: var(--text-muted);
+    background: rgba(8, 10, 14, 0.92);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid var(--border-dim);
+}
+</style>
+</head>
+<body>
+<div class="ambient-grid"></div>
+<div class="ambient-glow"></div>
+
+<div class="contenedor-todo">
+    <div class="cabecera">ENCARGADO 2 — MIS VUELOS ASIGNADOS</div>
+    <div class="estado-conexion" id="estado">
+        <span id="textoEstado">✅ Conectado — esperando mensajes...</span>
+        <button id="btnPermisoNotif" class="btn-notif-permiso" type="button" onclick="solicitarPermisoNotificacion()" style="display:none;">🔔 Activar Notificaciones Android</button>
+    </div>
+
+    <div class="panel-radio">
+        <div class="radio-titulo">
+            <span id="luzRadio" class="luz-radio"></span>
+            RADIO — MENSAJES RECIBIDOS
+        </div>
+        <div id="cajaMensajesRadio" class="caja-mensajes">
+            <div style="color:var(--text-muted);">Esperando mensajes de ANAROBER...</div>
+        </div>
+    </div>
+
+    <div class="aviso-alerta" id="alertaGeneral">⚠️ TENÉS VUELOS PENDIENTES — TOCÁ LA FILA PARA COMPLETAR</div>
+
+    <div class="tabla-wrap" id="tablaWrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>N°<br>VUELO</th>
+                    <th>HORA<br>SALIDA</th>
+                    <th>DEBE<br>LIBERAR</th>
+                    <th>HORA<br>SUBIDA</th>
+                    <th>HORA<br>BAJADA</th>
+                    <th>ESTADO</th>
+                </tr>
+            </thead>
+            <tbody id="cuerpoTabla"></tbody>
+        </table>
+    </div>
+</div>
+
+<div class="pie-pagina">AEROPARQUE 2026 — Encargado 2</div>
+
+<div class="modal" id="formularioCarga">
+    <div class="modal-contenido">
+        <h4>Completar datos del vuelo</h4>
+        <div class="datos-vuelo-modal" id="datosVueloModal"></div>
+        <div class="meta-recepcion">
+            <span>📱 Recibido en móvil:</span>
+            <strong id="horaRecepcionBadge">--:--</strong>
+        </div>
+        <div class="aviso-liberar" id="avisoLiberar"></div>
+
+        <div class="cuerpo-operativo-grid">
+            <div class="ruta-vertical-col" aria-label="Progreso vertical del vuelo">
+                <span class="ruta-vertical-pct" id="rutaPorcentaje">0%</span>
+                <div class="ruta-vertical-track">
+                    <div class="ruta-vertical-fill" id="rutaFill"></div>
+                    <div class="ruta-avion-vertical" id="rutaAvion">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M12 2.5C13.1 2.5 13.8 3.6 13.8 5.2V9.8L21.2 14.3V16.1L13.8 13.9V17.9L16.3 19.6V21L12 19.8L7.7 21V19.6L10.2 17.9V13.9L2.8 16.1V14.3L10.2 9.8V5.2C10.2 3.6 10.9 2.5 12 2.5Z" fill="#F6E2B3" stroke="#10B981" stroke-width="0.9" stroke-linejoin="round"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <div class="checklist-vuelo">
+                <div class="item-operativo" id="rowLlegada">
+                    <div class="item-izq">
+                        <span class="item-orden">1.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkLlegada" onchange="onCambioItem('llegada')">
+                            Llegada al avión
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <input type="time" id="horaLlegada" class="input-hora-item" onchange="onCambioHora('llegada')">
+                        <span class="badge-hora-item" id="badgeLlegada">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowEscalera">
+                    <div class="item-izq">
+                        <span class="item-orden">2.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkEscalera" onchange="onCambioItem('escalera')">
+                            Falta escalera
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <span class="badge-hora-item" id="badgeEscalera">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowManga">
+                    <div class="item-izq">
+                        <span class="item-orden">3.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkManga" onchange="onCambioItem('manga')">
+                            Falta manga
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <span class="badge-hora-item" id="badgeManga">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowSubida">
+                    <div class="item-izq">
+                        <span class="item-orden">4.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkSubida" onchange="onCambioItem('subida')">
+                            Hora de Subida
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <input type="time" id="horaSubida" class="input-hora-item" onchange="onCambioHora('subida')">
+                        <span class="badge-hora-item" id="badgeSubida">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowCockpit">
+                    <div class="item-izq">
+                        <span class="item-orden">5.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkCockpit" onchange="onCambioItem('cockpit')">
+                            Cockpit
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <span class="badge-hora-item" id="badgeCockpit">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowAspirado">
+                    <div class="item-izq">
+                        <span class="item-orden">6.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkAspirado" onchange="onCambioItem('aspirado')">
+                            Aspirado
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <span class="badge-hora-item" id="badgeAspirado">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowParabrisas">
+                    <div class="item-izq">
+                        <span class="item-orden">7.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkParabrisas" onchange="onCambioItem('parabrisas')">
+                            Parabrisas
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <span class="badge-hora-item" id="badgeParabrisas">--:--</span>
+                    </div>
+                </div>
+
+                <div class="item-operativo" id="rowBajada">
+                    <div class="item-izq">
+                        <span class="item-orden">8.</span>
+                        <label class="item-label-check">
+                            <input type="checkbox" id="chkBajada" onchange="onCambioItem('bajada')">
+                            Hora de Bajada (100%)
+                        </label>
+                    </div>
+                    <div class="item-der">
+                        <input type="time" id="horaBajada" class="input-hora-item" onchange="onCambioHora('bajada')">
+                        <span class="badge-hora-item" id="badgeBajada">--:--</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="campo">
+            <label>Comentario / Observaciones</label>
+            <textarea id="comentario" placeholder="Escribí cualquier novedad..." oninput="onCambioComentario()"></textarea>
+        </div>
+        <div class="campo">
+            <label>📷 Foto del vuelo</label>
+            <input type="file" id="fotoVuelo" accept="image/*" style="display:none" onchange="procesarFoto()">
+            <button class="btn-foto" type="button" onclick="document.getElementById('fotoVuelo').click()">📷 Seleccionar y Subir Foto</button>
+            <div class="subiendo-foto" id="subiendoFoto">Subiendo foto...</div>
+            <img class="preview-foto" id="vistaFoto" alt="Vista previa">
+        </div>
+        <div class="botones">
+            <button class="btn-ocultar" type="button" onclick="ocultarFormulario()">👁️ OCULTAR</button>
+            <button class="btn-editar" id="btnEditar" type="button" onclick="alternarEdicion()">✏️ EDITAR</button>
+            <button class="btn-guardar" type="button" onclick="guardarYCerrar()">✅ CERRAR Y GUARDAR</button>
+            <button class="btn-cancelar" type="button" onclick="cerrarModal()">❌ CANCELAR</button>
+        </div>
+    </div>
+</div>
+
+<script>
+const MI_CODIGO = '02';
+const MI_NUMERO = '2';
+const MENSAJE_NOTIF_ANDROID = 'encargado 2 tiene nuevo vuelos';
+const NTFY_TOPIC = '';
+const RUTA_JSON = (SERVIDOR || '') + '/mensaje_actual.json';
+const STORAGE_BORRADORES = 'anarober_borradores_enc2_v1';
+let ultimoIdLeido = null;
+let mensajesProcesados = new Set();
+let misVuelos = [];
+let vueloActivo = null;
+let modoEdicion = true;
+let intervaloAlerta = null;
+let habiaPendientes = false;
+let socketInstance = null;
+
+const estadosCerradosPrevios = new Map();
+const vuelosAnimadosRecientes = new Set();
+const vuelosNotificados = new Set();
+const ITEMS_KEY = ['llegada', 'escalera', 'manga', 'subida', 'cockpit', 'aspirado', 'parabrisas', 'bajada'];
+
+function horaActualHHMM() {
+    const now = new Date();
+    return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+}
+
+function claveVuelo(v) {
+    return String(v.nroVuelo || v.vuelo || '').trim();
+}
+
+function firmaVuelo(v) {
+    const key = claveVuelo(v);
+    return `${key}|${v.horaSalida || v.STA || ''}|${v.posicion || ''}`;
+}
+
+function leerBorradores() {
+    try {
+        return JSON.parse(localStorage.getItem(STORAGE_BORRADORES) || '{}');
+    } catch (e) {
+        return {};
+    }
+}
+
+function guardarBorradorVuelo(v) {
+    const key = claveVuelo(v);
+    if (!key) return;
+    const all = leerBorradores();
+    all[key] = {
+        horaRecepcion: v.horaRecepcion || '',
+        horaSubida: v.horaSubida || '',
+        horaBajada: v.horaBajada || '',
+        comentario: v.comentario || '',
+        operativo: v.operativo || null,
+        updatedAt: Date.now()
+    };
+    try {
+        localStorage.setItem(STORAGE_BORRADORES, JSON.stringify(all));
+    } catch (e) {}
+}
+
+function borrarBorradorVuelo(key) {
+    if (!key) return;
+    const all = leerBorradores();
+    delete all[key];
+    try {
+        localStorage.setItem(STORAGE_BORRADORES, JSON.stringify(all));
+    } catch (e) {}
+}
+
+function aplicarBorradoresALista(lista) {
+    const borradores = leerBorradores();
+    return (lista || []).map((v) => {
+        const key = claveVuelo(v);
+        const b = borradores[key];
+        if (!b) return v;
+
+        if (v.cerrado) {
+            borrarBorradorVuelo(key);
+            return v;
+        }
+
+        const merged = { ...v };
+        if (!merged.horaRecepcion && b.horaRecepcion) merged.horaRecepcion = b.horaRecepcion;
+        if (!merged.horaSubida && b.horaSubida) merged.horaSubida = b.horaSubida;
+        if (!merged.horaBajada && b.horaBajada) merged.horaBajada = b.horaBajada;
+        if (!merged.comentario && b.comentario) merged.comentario = b.comentario;
+
+        const opServer = merged.operativo && typeof merged.operativo === 'object' ? merged.operativo : {};
+        const opLocal = b.operativo && typeof b.operativo === 'object' ? b.operativo : {};
+        merged.operativo = {};
+        ITEMS_KEY.forEach((k) => {
+            const s = opServer[k] || { hecho: false, hora: '' };
+            const l = opLocal[k] || { hecho: false, hora: '' };
+            merged.operativo[k] = {
+                hecho: !!(s.hecho || l.hecho),
+                hora: s.hora || l.hora || ''
+            };
+        });
+        sincronizarCamposLegacy(merged);
+        return merged;
+    });
+}
+
+function asegurarEstadoOperativo(v) {
+    if (!v.operativo || typeof v.operativo !== 'object') v.operativo = {};
+    ITEMS_KEY.forEach((k) => {
+        if (!v.operativo[k]) v.operativo[k] = { hecho: false, hora: '' };
+    });
+    if (v.horaSubida && !v.operativo.subida.hora) {
+        v.operativo.subida.hora = v.horaSubida;
+        v.operativo.subida.hecho = true;
+    }
+    if (v.horaBajada && !v.operativo.bajada.hora) {
+        v.operativo.bajada.hora = v.horaBajada;
+        v.operativo.bajada.hecho = true;
+    }
+    return v.operativo;
+}
+
+function calcularPorcentajeOperativo(op) {
+    if (op.bajada && (op.bajada.hecho || op.bajada.hora)) return 100;
+    const hechos = ITEMS_KEY.filter((k) => op[k] && (op[k].hecho || (k === 'llegada' && op[k].hora))).length;
+    return Math.min(95, Math.round((hechos / ITEMS_KEY.length) * 100));
+}
+
+function refrescarBarraYChecklist() {
+    if (!vueloActivo) return;
+    const op = asegurarEstadoOperativo(vueloActivo);
+    const pct = calcularPorcentajeOperativo(op);
+
+    document.getElementById('rutaPorcentaje').textContent = `${pct}%`;
+    document.getElementById('rutaFill').style.height = `${pct}%`;
+    document.getElementById('rutaAvion').style.top = `${pct}%`;
+
+    ITEMS_KEY.forEach((k) => {
+        const estado = op[k];
+        const cap = k.charAt(0).toUpperCase() + k.slice(1);
+        const chk = document.getElementById('chk' + cap);
+        const row = document.getElementById('row' + cap);
+        const badge = document.getElementById('badge' + cap);
+        const inputHora = document.getElementById('hora' + cap);
+
+        const cumplido = !!(estado.hecho || (k === 'llegada' && estado.hora));
+        if (chk) chk.checked = !!estado.hecho;
+        if (inputHora && inputHora.value !== (estado.hora || '')) inputHora.value = estado.hora || '';
+        if (badge) badge.textContent = estado.hora || '--:--';
+        if (row) row.classList.toggle('cumplido', cumplido);
+    });
+}
+
+function aplicarModoEdicionUI() {
+    const btnEdit = document.getElementById('btnEditar');
+    btnEdit.classList.toggle('activo', modoEdicion);
+    btnEdit.textContent = modoEdicion ? '✏️ EDITANDO' : '🔒 EDITAR';
+
+    ['chkLlegada', 'chkEscalera', 'chkManga', 'chkSubida', 'chkCockpit', 'chkAspirado', 'chkParabrisas', 'chkBajada',
+     'horaLlegada', 'horaSubida', 'horaBajada', 'comentario'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !modoEdicion;
+    });
+}
+
+function sincronizarCamposLegacy(v) {
+    const op = asegurarEstadoOperativo(v);
+    v.horaSubida = op.subida.hora || '';
+    v.horaBajada = op.bajada.hora || '';
+}
+
+window.onCambioItem = function(key) {
+    if (!vueloActivo || !modoEdicion) return;
+    const op = asegurarEstadoOperativo(vueloActivo);
+    const cap = key.charAt(0).toUpperCase() + key.slice(1);
+    const chk = document.getElementById('chk' + cap);
+    const inputHora = document.getElementById('hora' + cap);
+
+    if (chk.checked) {
+        const hora = (inputHora && inputHora.value) ? inputHora.value : (op[key].hora || horaActualHHMM());
+        op[key].hecho = true;
+        op[key].hora = hora;
+        if (inputHora) inputHora.value = hora;
+    } else {
+        op[key].hecho = false;
+    }
+    sincronizarCamposLegacy(vueloActivo);
+    guardarBorradorVuelo(vueloActivo);
+    refrescarBarraYChecklist();
+    actualizarTabla();
+};
+
+window.onCambioHora = function(key) {
+    if (!vueloActivo || !modoEdicion) return;
+    const op = asegurarEstadoOperativo(vueloActivo);
+    const cap = key.charAt(0).toUpperCase() + key.slice(1);
+    const inputHora = document.getElementById('hora' + cap);
+    const chk = document.getElementById('chk' + cap);
+    const val = inputHora ? inputHora.value : '';
+
+    op[key].hora = val;
+    if (val) op[key].hecho = true;
+    if (chk) chk.checked = !!op[key].hecho;
+    sincronizarCamposLegacy(vueloActivo);
+    guardarBorradorVuelo(vueloActivo);
+    refrescarBarraYChecklist();
+    actualizarTabla();
+};
+
+window.onCambioComentario = function() {
+    if (!vueloActivo) return;
+    vueloActivo.comentario = document.getElementById('comentario').value;
+    guardarBorradorVuelo(vueloActivo);
+};
+
+window.ocultarFormulario = function() {
+    if (vueloActivo) {
+        vueloActivo.comentario = document.getElementById('comentario').value.trim();
+        sincronizarCamposLegacy(vueloActivo);
+        guardarBorradorVuelo(vueloActivo);
+        actualizarTabla();
+    }
+    document.getElementById('formularioCarga').style.display = 'none';
+};
+
+window.alternarEdicion = function() {
+    modoEdicion = !modoEdicion;
+    aplicarModoEdicionUI();
+};
+
+async function enviarPushNtfySiConfigurado(detalle) {
+    if (!NTFY_TOPIC) return;
+    try {
+        await fetch(`https://ntfy.sh/${encodeURIComponent(NTFY_TOPIC)}`, {
+            method: 'POST',
+            headers: {
+                'Title': MENSAJE_NOTIF_ANDROID,
+                'Priority': 'urgent'
+            },
+            body: detalle || MENSAJE_NOTIF_ANDROID
+        });
+    } catch (e) {}
+}
+
+function actualizarBotonPermisoNotif() {
+    const btn = document.getElementById('btnPermisoNotif');
+    if (!btn) return;
+    if (!('Notification' in window)) {
+        btn.style.display = 'none';
+        return;
+    }
+    btn.style.display = Notification.permission === 'granted' ? 'none' : 'inline-block';
+}
+
+async function solicitarPermisoNotificacion() {
+    if (!('Notification' in window)) return;
+    try {
+        if (Notification.permission === 'default') {
+            await Notification.requestPermission();
+        }
+    } catch (e) {}
+    actualizarBotonPermisoNotif();
+}
+
+function dispararNotificacionAndroid(detalleVuelos = '') {
+    const cuerpo = detalleVuelos
+        ? `${MENSAJE_NOTIF_ANDROID} (${detalleVuelos})`
+        : MENSAJE_NOTIF_ANDROID;
+
+    enviarPushNtfySiConfigurado(cuerpo);
+
+    try {
+        if ('vibrate' in navigator) {
+            navigator.vibrate([450, 150, 450, 150, 650]);
+        }
+    } catch (e) {}
+
+    try {
+        if (window.Android && typeof window.Android.mostrarNotificacion === 'function') {
+            window.Android.mostrarNotificacion(MENSAJE_NOTIF_ANDROID, cuerpo);
+        }
+    } catch (e) {}
+
+    if ('Notification' in window && Notification.permission === 'granted') {
+        const opciones = {
+            body: cuerpo,
+            tag: 'encargado-2-nuevos-vuelos',
+            renotify: true,
+            requireInteraction: true,
+            vibrate: [450, 150, 450, 150, 650]
+        };
+
+        try {
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.getRegistration().then((reg) => {
+                    if (reg && typeof reg.showNotification === 'function') {
+                        reg.showNotification(MENSAJE_NOTIF_ANDROID, opciones);
+                    } else {
+                        const n = new Notification(MENSAJE_NOTIF_ANDROID, opciones);
+                        n.onclick = () => {
+                            window.focus();
+                            n.close();
+                        };
+                    }
+                }).catch(() => {
+                    const n = new Notification(MENSAJE_NOTIF_ANDROID, opciones);
+                    n.onclick = () => {
+                        window.focus();
+                        n.close();
+                    };
+                });
+            } else {
+                const n = new Notification(MENSAJE_NOTIF_ANDROID, opciones);
+                n.onclick = () => {
+                    window.focus();
+                    n.close();
+                };
+            }
+        } catch (e) {}
+    }
+}
+
+function verificarNuevosVuelosParaNotificar(listaFiltrada) {
+    const pendientes = (listaFiltrada || []).filter(v => claveVuelo(v) && !v.cerrado);
+    const firmasActuales = new Set(pendientes.map(firmaVuelo));
+
+    for (const firmaGuardada of Array.from(vuelosNotificados)) {
+        if (!firmasActuales.has(firmaGuardada)) {
+            vuelosNotificados.delete(firmaGuardada);
+        }
+    }
+
+    if (pendientes.length === 0) return;
+
+    const nuevos = [];
+    pendientes.forEach((v) => {
+        const firma = firmaVuelo(v);
+        if (!vuelosNotificados.has(firma)) {
+            vuelosNotificados.add(firma);
+            nuevos.push(claveVuelo(v));
+        }
+    });
+
+    if (nuevos.length > 0) {
+        dispararNotificacionAndroid(nuevos.join(', '));
+        reproducirAlerta();
+    }
+}
+
+function setEstadoTexto(html) {
+    const el = document.getElementById('textoEstado');
+    if (el) el.innerHTML = html;
+}
+
+const root = document.documentElement;
+window.addEventListener('pointermove', (e) => {
+    root.style.setProperty('--mouse-x', `${e.clientX}px`);
+    root.style.setProperty('--mouse-y', `${e.clientY}px`);
+}, { passive: true });
+
+async function leerJSON() {
+    try {
+        const res = await fetch(RUTA_JSON + '?t=' + Date.now());
+        if (!res.ok) return;
+        const msg = await res.json();
+        const destino = (msg.destino || '').trim().toUpperCase();
+        const paraMi = destino === 'TODOS' || destino === 'ENCARGADO 2' || destino === 'ENCARGADO02';
+        if (!paraMi) return;
+        if (mensajesProcesados.has(msg.id)) return;
+        mensajesProcesados.add(msg.id);
+        ultimoIdLeido = msg.id;
+        mostrarMensaje(msg);
+        hablar(msg.texto);
+    } catch (e) {}
+}
+
+function mostrarMensaje(msg) {
+    const caja = document.getElementById('cajaMensajesRadio');
+    const hora = new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    const div = document.createElement('div');
+    div.className = 'mensaje-entrada';
+    div.innerHTML = `<strong>[${hora}] ${msg.remitente}:</strong> ${msg.texto}`;
+    caja.appendChild(div);
+    caja.scrollTop = caja.scrollHeight;
+    if (caja.children.length > 15) caja.children[0].remove();
+}
+
+function hablar(texto) {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    setTimeout(() => {
+        const v = new SpeechSynthesisUtterance(texto);
+        v.lang = 'es-AR';
+        v.volume = 1;
+        v.rate = 0.9;
+        v.onstart = () => document.getElementById('luzRadio').classList.add('luz-activa');
+        v.onend = () => document.getElementById('luzRadio').classList.remove('luz-activa');
+        speechSynthesis.speak(v);
+    }, 200);
+}
+
+function calcularLiberar(horaSalida) {
+    if (!horaSalida || horaSalida === '—' || !horaSalida.includes(':')) return '—';
+    const [h, m] = horaSalida.split(':').map(Number);
+    if (isNaN(h) || isNaN(m)) return '—';
+    const f = new Date();
+    f.setHours(h, m - 30, 0, 0);
+    return `${String(f.getHours()).padStart(2, '0')}:${String(f.getMinutes()).padStart(2, '0')}`;
+}
+
+function reproducirAlerta() {
+    if (!misVuelos.some(v => !v.cerrado)) return;
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const m = new SpeechSynthesisUtterance(MENSAJE_NOTIF_ANDROID);
+    m.lang = 'es-AR';
+    m.volume = 1;
+    m.rate = 1;
+    speechSynthesis.speak(m);
+}
+
+function controlarAlerta() {
+    const hay = misVuelos.some(v => !v.cerrado);
+    const alerta = document.getElementById('alertaGeneral');
+    if (hay) {
+        alerta.style.display = 'block';
+        if (!habiaPendientes) reproducirAlerta();
+        if (!intervaloAlerta) {
+            intervaloAlerta = setInterval(() => {
+                if (misVuelos.some(v => !v.cerrado)) {
+                    reproducirAlerta();
+                } else {
+                    clearInterval(intervaloAlerta);
+                    intervaloAlerta = null;
+                }
+            }, 10000);
+        }
+        habiaPendientes = true;
+    } else {
+        alerta.style.display = 'none';
+        habiaPendientes = false;
+        if (intervaloAlerta) {
+            clearInterval(intervaloAlerta);
+            intervaloAlerta = null;
+        }
+    }
+}
+
+function animarAvionEnFila(nroVuelo) {
+    const wrap = document.getElementById('tablaWrap');
+    const fila = document.querySelector(`tr[data-vuelo="${CSS.escape(nroVuelo)}"]`);
+    if (!wrap || !fila) return;
+
+    const wrapRect = wrap.getBoundingClientRect();
+    const filaRect = fila.getBoundingClientRect();
+    const alturaCapa = Math.max(44, filaRect.height);
+    const relativeTop = filaRect.top - wrapRect.top + (filaRect.height - alturaCapa) / 2;
+    const anchoAvion = Math.min(360, Math.max(240, wrapRect.width * 0.42));
+    const startX = -anchoAvion - 20;
+    const endX = wrapRect.width + 30;
+
+    const planeEl = document.createElement('div');
+    planeEl.className = 'avion-cierre-over';
+    planeEl.style.width = `${anchoAvion}px`;
+    planeEl.style.height = `${alturaCapa}px`;
+    planeEl.style.setProperty('--fly-start-x', `${startX}px`);
+    planeEl.style.setProperty('--fly-end-x', `${endX}px`);
+    planeEl.style.setProperty('--fly-y', `${relativeTop.toFixed(1)}px`);
+    planeEl.innerHTML = `
+        <svg viewBox="0 0 340 48" preserveAspectRatio="none" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+                <linearGradient id="goldWakeCover" x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stop-color="#0D1017" stop-opacity="0.18" />
+                    <stop offset="35%" stop-color="#1E1910" stop-opacity="0.72" />
+                    <stop offset="78%" stop-color="#D4AF6A" stop-opacity="0.88" />
+                    <stop offset="100%" stop-color="#F6E2B3" stop-opacity="0.96" />
+                </linearGradient>
+                <linearGradient id="goldCoreRay" x1="0%" y1="50%" x2="100%" y2="50%">
+                    <stop offset="0%" stop-color="#D4AF6A" stop-opacity="0" />
+                    <stop offset="60%" stop-color="#F6E2B3" stop-opacity="0.65" />
+                    <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.95" />
+                </linearGradient>
+            </defs>
+            <rect x="0" y="3" width="286" height="42" rx="8" fill="url(#goldWakeCover)" />
+            <line x1="12" y1="24" x2="284" y2="24" stroke="url(#goldCoreRay)" stroke-width="2" />
+            <line x1="36" y1="15" x2="280" y2="20" stroke="rgba(246,226,179,0.45)" stroke-width="1" stroke-dasharray="6 5" />
+            <line x1="36" y1="33" x2="280" y2="28" stroke="rgba(246,226,179,0.45)" stroke-width="1" stroke-dasharray="6 5" />
+            <g transform="translate(210, 0)">
+                <path d="M72 24 C72 21.5, 78 20.5, 92 20.5 L112 20.5 C120 20.5, 125 22.5, 127 24 C125 25.5, 120 27.5, 112 27.5 L92 27.5 C78 27.5, 72 26.5, 72 24 Z" fill="#F6E2B3" stroke="#10B981" stroke-width="1.2"/>
+                <path d="M92 20.5 L79 7 L86 7 L103 20.5 Z" fill="#D4AF6A" stroke="#10B981" stroke-width="1.1"/>
+                <path d="M92 27.5 L79 41 L86 41 L103 27.5 Z" fill="#D4AF6A" stroke="#10B981" stroke-width="1.1"/>
+                <path d="M76 21 L68 12 L73 12 L83 21 Z" fill="#F6E2B3" stroke="#10B981" stroke-width="1"/>
+                <path d="M76 27 L68 36 L73 36 L83 27 Z" fill="#F6E2B3" stroke="#10B981" stroke-width="1"/>
+                <circle cx="122" cy="24" r="2.8" fill="#10B981" />
+            </g>
+        </svg>
+    `;
+
+    wrap.appendChild(planeEl);
+    setTimeout(() => {
+        planeEl.remove();
+    }, 2450);
+}
+
+function detectarYAnimarNuevosCierres() {
+    const clavesActuales = new Set();
+
+    misVuelos.forEach(v => {
+        const key = claveVuelo(v);
+        if (!key) return;
+        clavesActuales.add(key);
+
+        const estaCerrado = !!v.cerrado;
+        const estabaCerrado = estadosCerradosPrevios.get(key);
+
+        if (estaCerrado && estabaCerrado === false && !vuelosAnimadosRecientes.has(key)) {
+            vuelosAnimadosRecientes.add(key);
+            const fila = document.querySelector(`tr[data-vuelo="${CSS.escape(key)}"]`);
+            if (fila) {
+                fila.classList.add('fila-reciente-cerrada');
+                setTimeout(() => fila.classList.remove('fila-reciente-cerrada'), 2500);
+            }
+            animarAvionEnFila(key);
+            setTimeout(() => vuelosAnimadosRecientes.delete(key), 2600);
+        }
+
+        estadosCerradosPrevios.set(key, estaCerrado);
+    });
+
+    for (const prevKey of estadosCerradosPrevios.keys()) {
+        if (!clavesActuales.has(prevKey)) {
+            estadosCerradosPrevios.delete(prevKey);
+        }
+    }
+}
+
+async function procesarFoto() {
+    const input = document.getElementById('fotoVuelo');
+    const arch = input.files[0];
+    if (!arch || !vueloActivo) return;
+    const vista = document.getElementById('vistaFoto');
+    const subiendo = document.getElementById('subiendoFoto');
+    subiendo.style.display = 'block';
+    vista.style.display = 'none';
+    const img = new Image();
+    img.src = URL.createObjectURL(arch);
+    await new Promise(r => img.onload = r);
+    const lienzo = document.createElement('canvas');
+    lienzo.width = 1024;
+    lienzo.height = lienzo.width * img.height / img.width;
+    const ctx = lienzo.getContext('2d');
+    ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+    const b64 = lienzo.toDataURL('image/jpeg', 0.8);
+    const bin = atob(b64.split(',')[1]);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const nro = vueloActivo.nroVuelo || vueloActivo.vuelo;
+    await fetch(`${SERVIDOR || ''}/subir-foto?vuelo=${encodeURIComponent(nro)}`, {
+        method: 'POST',
+        body: bytes
+    });
+    subiendo.style.display = 'none';
+    vista.src = URL.createObjectURL(arch);
+    vista.style.display = 'block';
+    alert('✅ Foto subida');
+}
+
+function pedirVuelos() {
+    if (socketInstance && socketInstance.connected) {
+        socketInstance.emit('pedirTodosMisVuelos', MI_CODIGO);
+    }
+}
+
+function actualizarTabla() {
+    const cuerpo = document.getElementById('cuerpoTabla');
+    if (misVuelos.length === 0) {
+        cuerpo.innerHTML = '<tr><td colspan="6" style="padding:25px; color:var(--text-muted);">📭 No tenés vuelos asignados</td></tr>';
+        detectarYAnimarNuevosCierres();
+        return;
+    }
+    cuerpo.innerHTML = misVuelos.map(v => {
+        const key = claveVuelo(v);
+        const cerrado = !!v.cerrado;
+        const enCurso = !cerrado && !!v.horaRecepcion;
+        const hs = v.horaSalida || v.STA || '—';
+        const liberar = calcularLiberar(hs);
+        const hSub = v.horaSubida || '—';
+        const hBaj = v.horaBajada || '—';
+        const estadoTxt = cerrado ? '✅ CERRADO' : (enCurso ? '✈️ EN CURSO' : '⏳ PENDIENTE');
+        const estadoCls = cerrado ? 'estado-cerrado' : (enCurso ? 'estado-curso' : 'estado-pendiente');
+        const filaCls = cerrado ? 'fila-cerrada' : (enCurso ? 'fila-en-curso' : 'fila-pendiente');
+        return `<tr class="${filaCls}" data-vuelo="${key.replace(/"/g, '&quot;')}" ${!cerrado ? `onclick="abrir('${key.replace(/'/g, "\\'")}')"` : ''}>
+            <td><strong>${key}</strong><span class="matricula-vuelo">${v.matricula || '—'}</span></td>
+            <td><strong>${hs}</strong></td>
+            <td class="hora-liberar-tabla">${liberar}</td>
+            <td>${hSub}</td>
+            <td>${hBaj}</td>
+            <td class="${estadoCls}">${estadoTxt}</td>
+        </tr>`;
+    }).join('');
+
+    detectarYAnimarNuevosCierres();
+}
+
+window.abrir = function(nro) {
+    vueloActivo = misVuelos.find(v => claveVuelo(v) === nro);
+    if (!vueloActivo || vueloActivo.cerrado) {
+        vueloActivo = null;
+        return;
+    }
+
+    if (!vueloActivo.horaRecepcion) {
+        vueloActivo.horaRecepcion = horaActualHHMM();
+    }
+
+    const op = asegurarEstadoOperativo(vueloActivo);
+    guardarBorradorVuelo(vueloActivo);
+
+    const hs = vueloActivo.horaSalida || vueloActivo.STA || '—';
+    document.getElementById('datosVueloModal').innerHTML = `
+        <strong>Vuelo:</strong> ${claveVuelo(vueloActivo)} — ${vueloActivo.matricula || '—'}<br>
+        <strong>Posición:</strong> ${vueloActivo.posicion || '—'}<br>
+        <strong>Hora Salida:</strong> ${hs}
+    `;
+    document.getElementById('horaRecepcionBadge').textContent = vueloActivo.horaRecepcion;
+    document.getElementById('avisoLiberar').innerHTML = `⏰ SALIDA: ${hs}<br>✅ DEBE LIBERAR A LAS: ${calcularLiberar(hs)} (30 min antes)`;
+    document.getElementById('horaLlegada').value = op.llegada.hora || '';
+    document.getElementById('horaSubida').value = op.subida.hora || '';
+    document.getElementById('horaBajada').value = op.bajada.hora || '';
+    document.getElementById('comentario').value = vueloActivo.comentario || '';
+    document.getElementById('fotoVuelo').value = '';
+    document.getElementById('vistaFoto').style.display = 'none';
+
+    modoEdicion = true;
+    aplicarModoEdicionUI();
+    refrescarBarraYChecklist();
+    actualizarTabla();
+    document.getElementById('formularioCarga').style.display = 'flex';
+};
+
+window.cerrarModal = function() {
+    document.getElementById('formularioCarga').style.display = 'none';
+    vueloActivo = null;
+};
+
+window.guardarYCerrar = function() {
+    if (!vueloActivo || !socketInstance) return;
+    const op = asegurarEstadoOperativo(vueloActivo);
+    const key = claveVuelo(vueloActivo);
+    const hs = vueloActivo.horaSalida || vueloActivo.STA || '—';
+    const hSub = document.getElementById('horaSubida').value || op.subida.hora || '';
+    const hBaj = document.getElementById('horaBajada').value || op.bajada.hora || '';
+    const obs = document.getElementById('comentario').value.trim();
+
+    if (hSub) { op.subida.hora = hSub; op.subida.hecho = true; }
+    if (hBaj) { op.bajada.hora = hBaj; op.bajada.hecho = true; }
+
+    vueloActivo.cerrado = true;
+    vueloActivo.comentario = obs;
+    if (hSub) vueloActivo.horaSubida = hSub;
+    if (hBaj) vueloActivo.horaBajada = hBaj;
+    borrarBorradorVuelo(key);
+    estadosCerradosPrevios.set(key, false);
+    actualizarTabla();
+    controlarAlerta();
+
+    socketInstance.emit('cerrarVuelo', {
+        nroVuelo: key,
+        vuelo: vueloActivo.vuelo,
+        fecha: vueloActivo.fecha,
+        matricula: vueloActivo.matricula,
+        posicion: vueloActivo.posicion,
+        horaSalida: hs,
+        horaRecepcion: vueloActivo.horaRecepcion,
+        horaSubida: hSub,
+        horaBajada: hBaj,
+        comentario: obs,
+        operativo: vueloActivo.operativo,
+        encargadoAsignado: MI_CODIGO,
+        cerrado: true
+    });
+    cerrarModal();
+};
+
+function esperarSocket() {
+    if (typeof io === 'undefined') {
+        setTimeout(esperarSocket, 150);
+        return;
+    }
+    const socket = io(SERVIDOR, { transports: ['websocket', 'polling'] });
+    socketInstance = socket;
+
+    socket.on('connect', () => {
+        const estadoEl = document.getElementById('estado');
+        estadoEl.classList.remove('desconectado');
+        setEstadoTexto('✅ Conectado — leyendo mensajes...');
+        pedirVuelos();
+    });
+
+    socket.on('disconnect', () => {
+        const estadoEl = document.getElementById('estado');
+        estadoEl.classList.add('desconectado');
+        setEstadoTexto('❌ Desconectado');
+    });
+
+    socket.on('listaVuelos', (todos) => {
+        if (!todos || todos.length === 0) {
+            misVuelos = [];
+            vuelosNotificados.clear();
+            actualizarTabla();
+            controlarAlerta();
+            return;
+        }
+        const filtrados = todos.filter(v => {
+            const asig = String(v.encargadoAsignado || v.encargado || '').trim();
+            return (asig === MI_CODIGO || asig === MI_NUMERO) && v.esArribo !== true;
+        });
+        misVuelos = aplicarBorradoresALista(filtrados);
+        if (vueloActivo) {
+            const sync = misVuelos.find(v => claveVuelo(v) === claveVuelo(vueloActivo));
+            if (sync) vueloActivo = sync;
+        }
+        verificarNuevosVuelosParaNotificar(misVuelos);
+        actualizarTabla();
+        controlarAlerta();
+    });
+
+    socket.on('vuelosActualizados', (datos) => {
+        if (!datos.vuelos || datos.vuelos.length === 0) {
+            misVuelos = [];
+            vuelosNotificados.clear();
+            actualizarTabla();
+            controlarAlerta();
+            return;
+        }
+        const filtrados = datos.vuelos.filter(v => {
+            const asig = String(v.encargadoAsignado || v.encargado || '').trim();
+            return (asig === MI_CODIGO || asig === MI_NUMERO) && v.esArribo !== true;
+        });
+        misVuelos = aplicarBorradoresALista(filtrados);
+        if (vueloActivo) {
+            const sync = misVuelos.find(v => claveVuelo(v) === claveVuelo(vueloActivo));
+            if (sync) vueloActivo = sync;
+        }
+        verificarNuevosVuelosParaNotificar(misVuelos);
+        actualizarTabla();
+        controlarAlerta();
+    });
+
+    socket.on('limpiezaTotalRealizada', () => {
+        misVuelos = [];
+        vuelosNotificados.clear();
+        try { localStorage.removeItem(STORAGE_BORRADORES); } catch (e) {}
+        actualizarTabla();
+        controlarAlerta();
+        pedirVuelos();
+    });
+
+    socket.on('vueloAsignado', (vuelo) => {
+        const asig = String(vuelo.encargadoAsignado || vuelo.encargado || '').trim();
+        if ((asig === MI_CODIGO || asig === MI_NUMERO) && vuelo.esArribo !== true && !vuelo.cerrado) {
+            const firma = firmaVuelo(vuelo);
+            if (!vuelosNotificados.has(firma)) {
+                vuelosNotificados.add(firma);
+                dispararNotificacionAndroid(claveVuelo(vuelo));
+                reproducirAlerta();
+            }
+            pedirVuelos();
+        }
+    });
+
+    socket.on('vueloCerrado', pedirVuelos);
+
+    socket.on('vuelos-nuevos-asignados', (datos) => {
+        if (String(datos.encargado) === MI_CODIGO || String(datos.encargado) === MI_NUMERO) {
+            const filtrados = (datos.vuelos || []).filter(v => v.esArribo !== true);
+            misVuelos = aplicarBorradoresALista(filtrados);
+            verificarNuevosVuelosParaNotificar(misVuelos);
+            actualizarTabla();
+            controlarAlerta();
+        }
+    });
+}
+
+actualizarBotonPermisoNotif();
+solicitarPermisoNotificacion();
+window.addEventListener('pointerdown', solicitarPermisoNotificacion, { once: true });
+setInterval(leerJSON, 2000);
+setInterval(pedirVuelos, 3000);
+esperarSocket();
+</script>
+</body>
+</html>

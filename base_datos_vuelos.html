@@ -1,0 +1,1705 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="ngrok-skip-browser-warning" content="true">
+<title>FLIGHT DATABASE - SABE - AEP - AEROPARQUE - ANAROBER VECTRA</title>
+<style>
+:root {
+  --fondo-principal: #050c18;
+  --fondo-mapa: #071326;
+  --ar-navy: #041e42;
+  --ar-blue: #005596;
+  --ar-sky: #38bdf8;
+  --ar-sky-light: #7dd3fc;
+  --linea-clara: #38bdf8;
+  --texto-blanco: #f8fafc;
+  --texto-gris: #94b8e8;
+  --avion-estatico: #ffffff;
+  --avion-movimiento: #ffd000;
+  --borde-panel: rgba(56, 189, 248, 0.24);
+  --fondo-panel: rgba(8, 20, 44, 0.88);
+  --resaltado: #ffd000;
+  --exito: #34d399;
+  --naranja: #fb923c;
+  --rojo: #f87171;
+}
+
+*, *::before, *::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Inter', 'Segoe UI', 'Roboto', system-ui, sans-serif;
+}
+
+html, body {
+  background: var(--fondo-principal);
+  color: var(--texto-blanco);
+  width: 100%;
+  min-height: 100vh;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+.pantalla {
+  width: 100%;
+  min-height: 100vh;
+  max-width: 1920px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #091830 0%, #050c18 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.barra-superior {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 20px;
+  background: linear-gradient(135deg, #021126 0%, var(--ar-navy) 55%, var(--ar-blue) 100%);
+  border-bottom: 1px solid rgba(125, 211, 252, 0.25);
+  flex-shrink: 0;
+}
+
+.marca-cabecera { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.emblema-ar {
+  width: 36px; height: 36px; border-radius: 9px;
+  background: rgba(56, 189, 248, 0.16); border: 1px solid rgba(125, 211, 252, 0.45);
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.barra-superior .etiqueta-cliente { font-size: 10.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ar-sky-light); }
+.barra-superior h1 { font-size: 16.5px; font-weight: 800; letter-spacing: 0.06em; color: #ffffff; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.estado-superior { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #e2e8f0; white-space: nowrap; flex-shrink: 0; }
+
+.contenedor-principal { display: flex; flex-direction: column; flex: 1; gap: 14px; padding: 14px 16px; }
+
+.mapa-centro {
+  width: 100%; height: 74vh; min-height: 560px; position: relative;
+  background-color: var(--fondo-mapa); border: 1px solid var(--borde-panel);
+  border-radius: 10px; overflow: auto; flex-shrink: 0;
+}
+
+.plataforma-escena { position: relative; width: 100%; height: 100%; min-width: 3000px; min-height: 720px; transform-origin: 0 0; }
+.imagen-fondo-mapa { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; pointer-events: none; z-index: 0; opacity: 0.92; filter: saturate(1.02) contrast(1.06) brightness(0.92); }
+.canvas-animaciones-llegada { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: auto; z-index: 18; }
+
+.cartel-vuelo-cerrado {
+  position: fixed; z-index: 120; width: min(460px, calc(100vw - 28px)); max-height: 86vh;
+  overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
+  background: rgba(4, 18, 42, 0.96); backdrop-filter: blur(8px);
+  border: 1px solid rgba(52, 211, 153, 0.72); border-left: 4px solid var(--exito);
+  border-radius: 9px; padding: 10px 12px 12px; box-shadow: 0 14px 34px rgba(2, 6, 23, 0.82);
+  color: var(--texto-blanco); font-size: 11.5px; display: none;
+}
+.cartel-vuelo-cerrado.visible { display: block; }
+.cartel-vuelo-cerrado.arrastrando {
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.85);
+  border-color: rgba(125, 211, 252, 0.92);
+  user-select: none;
+}
+.cartel-cabecera {
+  position: sticky; top: -10px; z-index: 3;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin: -10px -12px 8px; padding: 9px 12px;
+  background: linear-gradient(180deg, rgba(6, 28, 62, 0.99) 0%, rgba(4, 18, 42, 0.98) 100%);
+  border-bottom: 1px solid rgba(125, 211, 252, 0.28);
+  cursor: grab; touch-action: none; user-select: none;
+}
+.cartel-cabecera:active { cursor: grabbing; }
+.cartel-titulo-wrap { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.cartel-grip { color: rgba(125, 211, 252, 0.75); font-size: 12px; letter-spacing: -1px; flex-shrink: 0; }
+.cartel-titulo { font-weight: 800; color: var(--exito); font-size: 12px; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cartel-acciones { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.cartel-salto-fotos {
+  background: rgba(16, 185, 129, 0.16); color: #a7f3d0;
+  border: 1px solid rgba(52, 211, 153, 0.45); border-radius: 4px;
+  padding: 2px 7px; font-size: 10px; font-weight: 700; cursor: pointer;
+}
+.cartel-cerrar {
+  background: rgba(255, 255, 255, 0.08); color: var(--texto-blanco);
+  border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 4px;
+  padding: 1px 6px; font-size: 10.5px; font-weight: 700; cursor: pointer;
+}
+.cartel-fila { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 4px 0; border-bottom: 1px dashed rgba(125, 211, 252, 0.14); }
+.cartel-fila:last-child { border-bottom: none; }
+.cartel-clave { color: var(--texto-gris); text-transform: capitalize; flex-shrink: 0; }
+.cartel-valor { color: var(--texto-blanco); font-weight: 700; text-align: right; word-break: break-word; max-width: 75%; }
+
+.cartel-fotos-destacadas {
+  margin-bottom: 8px; padding: 7px 8px; border-radius: 7px;
+  background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(52, 211, 153, 0.35);
+}
+.cartel-fotos-cabecera {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 10.5px; font-weight: 800; color: #6ee7b7; margin-bottom: 6px;
+}
+.historial-fotos-lista {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+  gap: 6px; max-height: 150px; overflow-y: auto; scrollbar-gutter: stable; padding-right: 2px;
+}
+.historial-foto-chip {
+  display: flex; align-items: center; gap: 6px; padding: 4px 6px; width: 100%; text-align: left;
+  border-radius: 6px; border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(16, 185, 129, 0.15); color: #a7f3d0;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px; font-weight: 700; cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.historial-foto-chip:hover { background: rgba(16, 185, 129, 0.28); border-color: #6ee7b7; }
+.historial-foto-chip img {
+  width: 30px; height: 30px; object-fit: cover; border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.22); flex-shrink: 0; background: #040507;
+}
+.historial-foto-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.operativo-toggle {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 8px; border-radius: 5px; cursor: pointer;
+  background: rgba(56, 189, 248, 0.16); color: #bae6fd;
+  border: 1px solid rgba(56, 189, 248, 0.45); font-size: 10.5px; font-weight: 700;
+}
+.operativo-toggle:hover { background: rgba(56, 189, 248, 0.28); }
+.operativo-panel {
+  display: none; margin-top: 6px; width: 100%;
+  max-height: 185px; overflow-y: auto; scrollbar-gutter: stable; overscroll-behavior: contain;
+  background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(56, 189, 248, 0.4);
+  border-radius: 6px; padding: 6px 8px;
+}
+.operativo-panel.abierto { display: block; }
+.operativo-item {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 4px 2px; border-bottom: 1px dashed rgba(125, 211, 252, 0.16);
+  font-size: 11px;
+}
+.operativo-item:last-child { border-bottom: none; }
+.operativo-etapa { color: var(--ar-sky-light); font-weight: 700; text-transform: capitalize; }
+.operativo-estado { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10.5px; color: #e2e8f0; text-align: right; }
+
+.visor-foto-modal {
+  position: fixed; inset: 0; z-index: 250; display: none;
+  align-items: center; justify-content: center;
+  background: rgba(2, 6, 16, 0.92); backdrop-filter: blur(8px); padding: 16px;
+}
+.visor-foto-modal.abierto { display: flex; }
+.visor-foto-box {
+  width: 100%; max-width: 820px; background: #061124;
+  border: 1px solid rgba(52, 211, 153, 0.65); border-radius: 12px; padding: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+.visor-foto-top {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  margin-bottom: 10px; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px; color: #a7f3d0;
+}
+.visor-foto-acciones { display: flex; align-items: center; gap: 8px; }
+.visor-foto-abrir {
+  color: #38bdf8; text-decoration: none; font-weight: 700;
+  padding: 4px 9px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+}
+.visor-foto-cerrar {
+  background: rgba(255, 255, 255, 0.1); color: #f8fafc;
+  border: 1px solid rgba(125, 211, 252, 0.35); border-radius: 6px;
+  padding: 4px 10px; font-weight: 700; cursor: pointer;
+}
+.visor-foto-box img {
+  width: 100%; max-height: 74vh; object-fit: contain;
+  border-radius: 8px; background: #030711; display: block;
+}
+.visor-foto-estado {
+  margin-top: 8px; font-size: 11px; color: var(--texto-gris); text-align: center;
+}
+
+.controles-pista {
+  position: sticky; top: 12px; float: right; margin-right: 16px; z-index: 34;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 7px;
+  background: rgba(4, 20, 46, 0.72); backdrop-filter: blur(6px);
+  border: 1px solid rgba(125, 211, 252, 0.35); box-shadow: 0 4px 14px rgba(2, 6, 23, 0.55);
+}
+.controles-pista button { background: rgba(56, 189, 248, 0.14); color: #f8fafc; border: 1px solid rgba(125, 211, 252, 0.35); border-radius: 5px; padding: 3px 8px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.controles-pista button:hover { background: rgba(56, 189, 248, 0.32); }
+.controles-pista span { font-size: 11px; color: var(--ar-sky-light); min-width: 42px; text-align: center; font-weight: 700; }
+
+.notificaciones-llegada {
+  position: fixed; top: 68px; right: 18px; z-index: 95; display: flex; flex-direction: column; gap: 8px;
+  width: 340px; max-width: calc(100vw - 28px); max-height: 60vh; overflow-y: auto; pointer-events: auto;
+  opacity: 1; transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.notificaciones-llegada.oculta { opacity: 0; transform: translateY(-6px); pointer-events: none; }
+.notif-llegada {
+  position: relative; background: linear-gradient(135deg, rgba(4, 22, 52, 0.48) 0%, rgba(7, 19, 38, 0.52) 100%);
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid rgba(56, 189, 248, 0.45);
+  border-left: 3.5px solid rgba(255, 208, 0, 0.85); border-radius: 10px; padding: 11px 34px 11px 13px;
+  box-shadow: 0 10px 26px rgba(2, 6, 23, 0.45); animation: notifEntrada 0.35s ease-out;
+}
+.notif-llegada-cabecera { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.notif-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--resaltado); box-shadow: 0 0 8px var(--resaltado); flex-shrink: 0; }
+.notif-llegada-titulo { font-size: 11.5px; font-weight: 800; color: var(--resaltado); letter-spacing: 0.04em; text-transform: uppercase; }
+.notif-lista-items { display: flex; flex-direction: column; gap: 6px; }
+.notif-item-vuelo { padding: 6px 8px; border-radius: 6px; background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(125, 211, 252, 0.2); }
+.notif-llegada-detalle { font-size: 11.5px; color: var(--texto-blanco); font-weight: 700; line-height: 1.3; text-shadow: 0 1px 4px rgba(2, 6, 23, 0.9); }
+.notif-llegada-sub { font-size: 10px; color: var(--ar-sky-light); margin-top: 2px; letter-spacing: 0.04em; text-transform: uppercase; text-shadow: 0 1px 4px rgba(2, 6, 23, 0.9); }
+.notif-cerrar { position: absolute; top: 8px; right: 8px; background: rgba(255, 255, 255, 0.1); color: var(--texto-gris); border: 1px solid rgba(125, 211, 252, 0.3); border-radius: 4px; width: 20px; height: 20px; font-size: 10px; font-weight: 800; line-height: 1; cursor: pointer; }
+.notif-cerrar:hover { color: #fff; background: rgba(239, 68, 68, 0.45); border-color: rgba(248, 113, 113, 0.65); }
+
+@keyframes notifEntrada { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+
+.placa-sabe-aep {
+  position: sticky; top: 12px; left: 16px; float: left; z-index: 26;
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 11px; border-radius: 6px;
+  background: rgba(4, 20, 46, 0.72); backdrop-filter: blur(6px);
+  border: 1px solid rgba(125, 211, 252, 0.36); box-shadow: 0 4px 14px rgba(2, 6, 23, 0.55);
+  pointer-events: none; font-size: 11px; font-weight: 800; letter-spacing: 0.08em; color: var(--ar-sky-light);
+}
+.placa-sabe-aep span.sep { color: rgba(255, 208, 0, 0.8); }
+.placa-sabe-aep span.nombre-aeropuerto { color: #f8fafc; font-weight: 700; letter-spacing: 0.04em; }
+
+.grilla { position: absolute; inset: 0; background-image: linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px); background-size: 48px 48px; pointer-events: none; z-index: 2; }
+.hub-central { position: absolute; top: 50%; left: 50%; width: 18px; height: 18px; transform: translate(-50%, -50%); border-radius: 50%; background: rgba(56, 189, 248, 0.22); border: 1.5px solid rgba(125, 211, 252, 0.75); box-shadow: 0 0 18px rgba(56, 189, 248, 0.55); pointer-events: none; z-index: 4; animation: radarHubPulso 2.8s ease-in-out infinite; }
+.hub-central::after { content: ""; position: absolute; top: 50%; left: 50%; width: 5px; height: 5px; border-radius: 50%; background: #ffffff; transform: translate(-50%, -50%); }
+
+@keyframes radarHubPulso {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55), 0 0 18px rgba(56, 189, 248, 0.55); }
+  50% { box-shadow: 0 0 0 11px rgba(56, 189, 248, 0), 0 0 24px rgba(255, 208, 0, 0.45); }
+}
+
+.numero-posicion { position: absolute; font-size: 11.5px; font-weight: 800; letter-spacing: 0.02em; color: rgba(255, 208, 0, 0.95); text-shadow: 0 1px 6px rgba(2, 6, 23, 0.98); transform: translate(-50%, -50%); z-index: 25; white-space: nowrap; pointer-events: none; transition: color 0.25s ease, transform 0.25s ease, text-shadow 0.25s ease; }
+.numero-posicion::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: rgba(56, 189, 248, 0.75); margin-right: 4px; vertical-align: middle; }
+.numero-posicion.ocupada { color: var(--resaltado); background: rgba(4, 20, 46, 0.85); border: 1px solid rgba(255, 208, 0, 0.85); border-radius: 5px; padding: 2px 6px; box-shadow: 0 0 12px rgba(255, 208, 0, 0.38); animation: standOcupadoPulso 2.4s ease-in-out infinite; }
+.numero-posicion.ocupada::before { background: var(--resaltado); box-shadow: 0 0 8px var(--resaltado); }
+.numero-posicion.maniobra { color: #fde68a; background: rgba(120, 53, 15, 0.88); border: 1px solid rgba(251, 191, 36, 0.95); border-radius: 5px; padding: 2px 6px; box-shadow: 0 0 12px rgba(251, 191, 36, 0.45); }
+.numero-posicion.maniobra::before { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+
+@keyframes standOcupadoPulso {
+  0%, 100% { box-shadow: 0 0 10px rgba(255, 208, 0, 0.32); }
+  50% { box-shadow: 0 0 18px rgba(255, 208, 0, 0.72); }
+}
+
+.vuelo-mapa-contenedor { position: absolute; transform: translate(-50%, -50%) scale(0.76); z-index: 16; display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; transition: top 2.5s cubic-bezier(0.22, 1, 0.36, 1), left 2.5s cubic-bezier(0.22, 1, 0.36, 1), transform 2.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 1.8s ease-in-out; pointer-events: none; }
+.vuelo-mapa-contenedor.en-posicion { transform: translate(-50%, -50%) scale(1); }
+.avion-frente-marco { position: relative; display: grid; place-items: center; transition: transform 0.35s ease; }
+.avion-frente-svg { width: 58px; height: 36px; display: block; filter: drop-shadow(0 6px 10px rgba(2, 6, 23, 0.88)); }
+.etiqueta-matricula { font-size: 9.5px; font-weight: 800; letter-spacing: 0.04em; color: #f8fafc; background: rgba(4, 30, 66, 0.88); border: 1px solid rgba(125, 211, 252, 0.55); border-radius: 4px; padding: 1px 5px; line-height: 1.2; box-shadow: 0 3px 10px rgba(2, 6, 23, 0.75); }
+
+.zona-inferior { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; width: 100%; }
+.panel-seccion { background: var(--fondo-panel); border: 1px solid var(--borde-panel); border-radius: 8px; padding: 12px; }
+.panel-titulo { font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ar-sky-light); margin-bottom: 10px; border-bottom: 1px solid rgba(125, 211, 252, 0.2); padding-bottom: 6px; }
+.filtro-grupo { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; font-size: 12px; color: var(--texto-gris); }
+
+select { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--borde-panel); background: rgba(5, 12, 24, 0.92); color: var(--texto-blanco); font-size: 12px; font-weight: 600; cursor: pointer; min-width: 140px; }
+
+.lista-vuelos-contenedor {
+  max-height: 460px; overflow-y: auto; display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(365px, 1fr)); gap: 12px; padding-right: 4px;
+}
+
+.vuelo-item {
+  position: relative; display: flex; flex-direction: column; gap: 10px; padding: 13px 15px;
+  border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.22);
+  background: linear-gradient(180deg, rgba(24, 27, 33, 0.96) 0%, rgba(13, 16, 21, 0.98) 100%);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45); transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.vuelo-item:hover { border-color: rgba(125, 211, 252, 0.42); transform: translateY(-1px); }
+.vuelo-item.estacionado { border-left: 3.5px solid #e2e8f0; }
+.vuelo-item.moviendose { border-left: 3.5px solid var(--resaltado); }
+.vuelo-item.espera { border-left: 3.5px solid #64748b; }
+.vuelo-item.finalizado { border-left: 3.5px solid var(--exito); }
+
+.fr24-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 9px; border-bottom: 1px solid rgba(148, 163, 184, 0.16); }
+.fr24-identidad { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fr24-aerolinea { font-size: 9.5px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #94a3b8; }
+.fr24-vuelo-fila { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.fr24-vuelo { font-size: 16px; font-weight: 800; letter-spacing: 0.03em; color: #ffffff; }
+.fr24-matricula-pill { font-size: 10px; font-weight: 800; color: #fde68a; background: rgba(255, 208, 0, 0.12); border: 1px solid rgba(255, 208, 0, 0.35); border-radius: 4px; padding: 1px 6px; }
+.fr24-badges { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+.vuelo-badge { font-size: 9.5px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; }
+.vuelo-badge.estado-finalizado { color: #6ee7b7; background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(52, 211, 153, 0.35); }
+.vuelo-badge.estado-asignado { color: #fde68a; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(251, 191, 36, 0.35); }
+
+.vuelo-flota-tag { font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; }
+.vuelo-flota-tag.flota-embraer { color: #67e8f9; background: rgba(6, 182, 212, 0.16); border: 1px solid rgba(103, 232, 249, 0.35); }
+.vuelo-flota-tag.flota-737 { color: #bae6fd; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(125, 211, 252, 0.28); }
+.vuelo-flota-tag.flota-max { color: #fde68a; background: rgba(245, 158, 11, 0.18); border: 1px solid rgba(251, 191, 36, 0.45); }
+
+.fr24-ruta { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 3px 0 5px; }
+.fr24-nodo { display: flex; flex-direction: column; gap: 1px; }
+.fr24-nodo.der { text-align: right; }
+.fr24-codigo { font-size: 16px; font-weight: 800; color: #f8fafc; line-height: 1.05; }
+.fr24-sub { font-size: 9.5px; color: #94a3b8; text-transform: uppercase; }
+.fr24-linea-estado { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.fr24-estado-texto { font-size: 9.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--resaltado); }
+.vuelo-item.finalizado .fr24-estado-texto { color: var(--exito); }
+.fr24-barra { position: relative; width: 100%; height: 3px; border-radius: 999px; background: rgba(148, 163, 184, 0.25); }
+.fr24-barra-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #eab308, #ffd000); }
+.vuelo-item.finalizado .fr24-barra-fill { background: linear-gradient(90deg, #10b981, #34d399); }
+.fr24-avion-marker { position: absolute; top: 50%; transform: translate(-50%, -50%) rotate(90deg); font-size: 12px; color: #ffd000; text-shadow: 0 0 8px rgba(255, 208, 0, 0.65); }
+.vuelo-item.finalizado .fr24-avion-marker { color: #34d399; text-shadow: 0 0 8px rgba(52, 211, 153, 0.65); }
+
+.fr24-telemetria { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 10px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.14); }
+.fr24-campo { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fr24-lbl { font-size: 8.5px; font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase; color: #94a3b8; }
+.fr24-val { font-size: 11.5px; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fr24-val.grupo-activo { color: var(--resaltado); }
+
+.fr24-foto-marco {
+  width: 100%; height: 118px; border-radius: 8px; overflow: hidden;
+  border: 1px solid rgba(125, 211, 252, 0.22);
+  background: radial-gradient(circle at center, rgba(15, 36, 68, 0.85) 0%, rgba(5, 12, 24, 0.98) 100%);
+  display: flex; align-items: center; justify-content: center; padding: 6px;
+}
+.fr24-foto-marco img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+.sin-vuelos { grid-column: 1 / -1; color: var(--texto-gris); font-style: italic; font-size: 12px; padding: 20px 6px; text-align: center; }
+
+.tablas-contenedor { margin-top: 6px; max-height: 210px; overflow-y: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 11px; }
+th, td { padding: 7px 5px; text-align: center; border-bottom: 1px solid rgba(125, 211, 252, 0.12); }
+th { color: var(--ar-sky-light); font-weight: 700; font-size: 10px; text-transform: uppercase; }
+.estado-asignado { color: var(--naranja); font-weight: 700; }
+.estado-finalizado { color: var(--exito); font-weight: 700; }
+.sin-datos { color: var(--texto-gris); font-style: italic; padding: 18px; text-align: center; }
+
+.dato-linea { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(125, 211, 252, 0.12); font-size: 12px; }
+.dato-etiqueta { color: var(--texto-gris); }
+.dato-valor { color: var(--texto-blanco); font-weight: 600; }
+.resaltado { color: var(--resaltado); font-weight: 700; }
+.conectado { color: var(--exito); font-weight: 700; }
+.desconectado { color: var(--rojo); font-weight: 700; }
+
+.indicador-luz { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 7px; }
+.luz-blanca { background: #ffffff; box-shadow: 0 0 6px rgba(255, 255, 255, 0.75); }
+.luz-oro { background: #ffd000; box-shadow: 0 0 7px rgba(255, 208, 0, 0.85); }
+.luz-gris { background: #64748b; }
+.luz-verde { background: #34d399; box-shadow: 0 0 7px rgba(52, 211, 153, 0.85); }
+
+.pie-pagina { background: #020812; border-top: 1px solid rgba(125, 211, 252, 0.16); padding: 7px 20px; text-align: center; font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em; color: rgba(148, 184, 232, 0.75); flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="pantalla">
+  <header class="barra-superior">
+    <div class="marca-cabecera">
+      <div class="emblema-ar" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 28 28" fill="none">
+          <path d="M5 21L17.5 6.5C18.5 5.4 20.3 6.1 20.3 7.6V21H5Z" fill="#38bdf8"/>
+          <path d="M9.5 21L18.5 11.2V21H9.5Z" fill="#ffffff"/>
+          <path d="M4 21.5H23" stroke="#7dd3fc" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="etiqueta-cliente">ANAROBER VECTRA - CONTROL PLATAFORMA</div>
+        <h1>FLIGHT DATABASE - SABE - AEP - AEROPARQUE</h1>
+      </div>
+    </div>
+    <div class="estado-superior">
+      <span id="estado_conexion" class="desconectado">CONECTANDO...</span>
+      <span>|</span>
+      <span id="ultima_actualizacion">—</span>
+    </div>
+  </header>
+
+  <div class="contenedor-principal">
+    <main class="mapa-centro" id="mapa" aria-label="Plataforma SABE - AEP - Aeroparque">
+      <div class="placa-sabe-aep">
+        <span>SABE</span><span class="sep">/</span><span>AEP</span><span class="sep">·</span>
+        <span class="nombre-aeropuerto">AEROPARQUE JORGE NEWBERY</span>
+      </div>
+
+      <div class="controles-pista" aria-label="Zoom de pista">
+        <button type="button" onclick="ajustarZoomPista(-0.15)">−</button>
+        <span id="etqZoomPista">100%</span>
+        <button type="button" onclick="ajustarZoomPista(0.15)">+</button>
+        <button type="button" onclick="resetZoomPista()">Reset</button>
+      </div>
+
+      <div id="notificacionesLlegada" class="notificaciones-llegada" aria-live="polite"></div>
+
+      <div class="plataforma-escena" id="escenaPista">
+        <img
+          id="imagenFondoMapa"
+          class="imagen-fondo-mapa"
+          src="https://i.ibb.co/gbQ1Q3qS/IMAGEN-DE-MAPA.jpg"
+          referrerpolicy="no-referrer"
+          alt="IMAGEN-DE-MAPA"
+        >
+        <canvas id="canvasLlegadas" class="canvas-animaciones-llegada" aria-label="Aeronaves en plataforma"></canvas>
+        <div class="grilla"></div>
+        <div class="hub-central" aria-hidden="true"></div>
+      </div>
+    </main>
+
+    <aside id="cartelDetalleVuelo" class="cartel-vuelo-cerrado" role="dialog" aria-live="polite">
+      <div class="cartel-cabecera" id="cartelCabeceraDrag" title="Arrastrá para mover la ventana">
+        <div class="cartel-titulo-wrap">
+          <span class="cartel-grip" aria-hidden="true">⋮⋮</span>
+          <span class="cartel-titulo" id="cartelTitulo">VUELO CERRADO</span>
+        </div>
+        <div class="cartel-acciones">
+          <button type="button" class="cartel-salto-fotos" id="btnIrFotosCartel" onclick="irAFotosEnCartel()" style="display:none;">Fotos ↓</button>
+          <button type="button" class="cartel-cerrar" onclick="ocultarCartelVuelo()">✕</button>
+        </div>
+      </div>
+      <div id="cartelFotosTop"></div>
+      <div id="cartelCuerpo"></div>
+    </aside>
+
+    <div id="visorFotoHistorial" class="visor-foto-modal" role="dialog" aria-modal="true" aria-label="Visor de foto del vuelo">
+      <div class="visor-foto-box">
+        <div class="visor-foto-top">
+          <span id="visorFotoTitulo">FOTO</span>
+          <div class="visor-foto-acciones">
+            <a id="visorFotoAbrir" class="visor-foto-abrir" href="#" target="_blank" rel="noopener">↗ Abrir original</a>
+            <button type="button" class="visor-foto-cerrar" onclick="cerrarVisorFotoHistorial()">✕ Cerrar</button>
+          </div>
+        </div>
+        <img id="visorFotoImg" alt="Foto cargada del vuelo">
+        <div id="visorFotoEstado" class="visor-foto-estado"></div>
+      </div>
+    </div>
+
+    <section class="zona-inferior" aria-label="Información de vuelos y sistema">
+      <div class="panel-seccion">
+        <div class="panel-titulo">FILTROS</div>
+        <div class="filtro-grupo">
+          <span>Encargado:</span>
+          <select id="filtroEncargado" onchange="dibujarTodo()">
+            <option value="">Todos</option>
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+            <option value="4">4</option><option value="5">5</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="panel-seccion">
+        <div class="panel-titulo">ESTADO DEL SISTEMA</div>
+        <div class="dato-linea"><span class="dato-etiqueta">Aeropuerto</span><span class="dato-valor">SABE / AEP</span></div>
+        <div class="dato-linea"><span class="dato-etiqueta">Conexión</span><span class="dato-valor" id="etq_estado">Esperando...</span></div>
+        <div class="dato-linea"><span class="dato-etiqueta">Vuelos Activos</span><span class="dato-valor resaltado" id="cantidad_vuelos">0</span></div>
+      </div>
+
+      <div class="panel-seccion">
+        <div class="panel-titulo">LEYENDA</div>
+        <div style="font-size: 12px; line-height: 2.1;">
+          <div><span class="indicador-luz luz-blanca"></span> Estacionado (737-800 / MAX / Embraer)</div>
+          <div><span class="indicador-luz luz-oro"></span> En movimiento / Pushback</div>
+          <div><span class="indicador-luz luz-gris"></span> En espera</div>
+          <div><span class="indicador-luz luz-verde"></span> Chocks Set / Cerrado (hover/clic en avión para detalle)</div>
+          <div style="margin-top: 6px; border-top: 1px solid var(--borde-panel); padding-top: 6px;">
+            <span class="estado-asignado">ASIGNADO</span> — En proceso<br>
+            <span class="estado-finalizado">FINALIZADO</span> — Cerrado
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-seccion" style="grid-column: 1 / -1;">
+        <div class="panel-titulo">VUELOS ACTIVOS</div>
+        <div id="lista_vuelos" class="lista-vuelos-contenedor"><div class="sin-vuelos">Conectando...</div></div>
+      </div>
+
+      <div class="panel-seccion" style="grid-column: 1 / -1;">
+        <div class="panel-titulo">TABLA DETALLADA</div>
+        <div class="tablas-contenedor">
+          <table>
+            <thead>
+              <tr><th>Vuelo</th><th>Pos</th><th>Matrícula</th><th>Flota</th><th>Encargado</th><th>Estado</th></tr>
+            </thead>
+            <tbody id="cuerpoTabla">
+              <tr><td colspan="6" class="sin-datos">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="pie-pagina">ANAROBER VECTRA - CONTROL PLATAFORMA · TODOS LOS DERECHOS RESERVADOS</footer>
+</div>
+
+<script>
+const DIRECCION_BASE = window.location.origin;
+const POSICIONES = [
+  "01","02","03","03B","04","05","06","07","08","09","10","11","12","13","14","15",
+  "16","17","18","19","20","21","23","24","25","26","27","28","29","30","31",
+  "32A","32B","33A","33B"
+];
+
+function normalizarCodigo(val) {
+  return String(val || "").replace(/[^A-Z0-9]/gi, "").toUpperCase();
+}
+
+function normalizarPos(pos) {
+  const raw = String(pos || "").trim().toUpperCase();
+  if (!raw) return "";
+  return raw.replace(/^0+(?=\d)/, "");
+}
+
+const FOTOS_FLOTA = {
+  embraer: "https://i.ibb.co/bRbQvy46/E190-1.png",
+  "737": "https://i.ibb.co/4ZPMHczx/B737.png",
+  max: "https://i.ibb.co/4ZLNL9xb/B737-MAX-1.png"
+};
+
+const MATRICULAS_EMBRAER = new Set([
+  "LV-CDY", "LV-CDZ", "LV-CET", "LV-CEU", "LV-CEV", "LV-CHO", "LV-CHQ", "LV-CHR",
+  "LV-CHS", "LV-CID", "LV-CIE", "LV-CIF", "LV-CIG", "LV-CIH", "LV-CKZ", "LV-CMA",
+  "LV-CMB", "LV-CPI", "LV-CPJ", "LV-CPK", "LV-FPS", "LV-FPT", "LV-GIK", "LV-GIQ"
+].map(normalizarCodigo));
+
+const MATRICULAS_737_800 = new Set([
+  "LV-CXS", "LV-CXT",
+  "LV-FQC", "LV-FQY", "LV-FQZ",
+  "LV-FRK", "LV-FRQ", "LV-FSK",
+  "LV-FUA", "LV-FUB", "LV-FUC",
+  "LV-FVM", "LV-FVN", "LV-FVO",
+  "LV-FWS", "LV-FXQ", "LV-FYK",
+  "LV-GFQ", "LV-GGK", "LV-GGQ",
+  "LV-GKT", "LV-GKU",
+  "LV-GUB", "LV-GUC",
+  "LV-GVA", "LV-GVB", "LV-GVC"
+].map(normalizarCodigo));
+
+const MATRICULAS_737_MAX = new Set([
+  "LV-GVD", "LV-GVE", "LV-HKU", "LV-HKV", "LV-HKW",
+  "LV-KEJ", "LV-KEI", "LV-KKE", "LV-KKD", "LV-KIU",
+  "LV-KIT", "LV-KIV", "LV-KNQ", "LV-KNP", "LV-KNR"
+].map(normalizarCodigo));
+
+function obtenerFlotaVuelo(vueloObj = {}) {
+  const mat = normalizarCodigo(vueloObj.matricula);
+  if (mat && MATRICULAS_EMBRAER.has(mat)) return "embraer";
+  if (mat && MATRICULAS_737_MAX.has(mat)) return "max";
+  if (mat && MATRICULAS_737_800.has(mat)) return "737";
+
+  const modelo = String(
+    vueloObj.tipoAeronave || vueloObj.aeronave || vueloObj.modelo || vueloObj.equipo || vueloObj.flota || ""
+  ).toUpperCase();
+  if (modelo.includes("E190") || modelo.includes("E195") || modelo.includes("EMBRAER") || modelo.includes("ERJ")) return "embraer";
+  if (modelo.includes("MAX") || modelo.includes("7M8") || modelo.includes("B38M")) return "max";
+  return "737";
+}
+
+function esVueloEmbraer(vueloObj = {}) {
+  return obtenerFlotaVuelo(vueloObj) === "embraer";
+}
+
+function etiquetaFlotaCorta(flota) {
+  if (flota === "embraer") return "EMBRAER";
+  if (flota === "max") return "737-800 MAX";
+  return "737-800";
+}
+
+function etiquetaFlotaLarga(flota) {
+  if (flota === "embraer") return "Embraer E190";
+  if (flota === "max") return "Boeing 737-800 MAX";
+  return "Boeing 737-800";
+}
+
+const centroX = 50, centroY = 50;
+const POS = {}, standsDom = {};
+const escenaPista = document.getElementById("escenaPista");
+const notificacionesLlegada = document.getElementById("notificacionesLlegada");
+const cartelDetalle = document.getElementById("cartelDetalleVuelo");
+const cartelCabeceraDrag = document.getElementById("cartelCabeceraDrag");
+const cartelTitulo = document.getElementById("cartelTitulo");
+const cartelFotosTop = document.getElementById("cartelFotosTop");
+const cartelCuerpo = document.getElementById("cartelCuerpo");
+const btnIrFotosCartel = document.getElementById("btnIrFotosCartel");
+const visorFotoModal = document.getElementById("visorFotoHistorial");
+const visorFotoTitulo = document.getElementById("visorFotoTitulo");
+const visorFotoImg = document.getElementById("visorFotoImg");
+const visorFotoAbrir = document.getElementById("visorFotoAbrir");
+const visorFotoEstado = document.getElementById("visorFotoEstado");
+const CENTRO = { top: centroY + "%", left: centroX + "%", x: centroX, y: centroY };
+
+let zoomPista = 1, anchoBaseEscena = 3000, cartelFijadoPorClick = false, cartelMovidoManual = false, hitBoxesCerrados = [];
+let notifOcultadaManual = false;
+let timerAutoOcultarNotif = null;
+let firmaUltimaNotif = "";
+let blobUrlVisorActual = "";
+
+const RUTA_SPRITE_737 = "https://i.ibb.co/VpMM95CL/737-800.png";
+const RUTA_SPRITE_EMBRAER = "https://i.ibb.co/Xkfk4TVj/embraer.png";
+
+const img737 = new Image();
+img737.referrerPolicy = "no-referrer";
+let sprite737Listo = false;
+img737.onload = () => { sprite737Listo = true; };
+img737.src = RUTA_SPRITE_737;
+
+const imgEmbraer = new Image();
+imgEmbraer.referrerPolicy = "no-referrer";
+let spriteEmbraerListo = false;
+imgEmbraer.onload = () => { spriteEmbraerListo = true; };
+imgEmbraer.src = RUTA_SPRITE_EMBRAER;
+
+function aplicarZoomPista() {
+  escenaPista.style.transform = `scale(${zoomPista})`;
+  escenaPista.style.width = `${anchoBaseEscena / zoomPista}px`;
+  escenaPista.style.minWidth = `${anchoBaseEscena / zoomPista}px`;
+  escenaPista.style.height = `${720 / zoomPista}px`;
+  document.getElementById("etqZoomPista").textContent = `${Math.round(zoomPista * 100)}%`;
+}
+function ajustarZoomPista(d) { zoomPista = Math.max(0.65, Math.min(1.6, Number((zoomPista + d).toFixed(2)))); aplicarZoomPista(); }
+function resetZoomPista() { zoomPista = 1; aplicarZoomPista(); }
+
+function crearAvionFrenteSVG() {
+  return `<svg class="avion-frente-svg" viewBox="0 0 120 74" fill="none" aria-hidden="true">
+    <path d="M44 25 L60 21 L76 25 L60 28 Z" fill="#94a3b8" stroke="#0f172a" stroke-width="1"/>
+    <path d="M52 38 L8 25 L8 29.5 L52 44.5 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.2"/>
+    <path d="M68 38 L112 25 L112 29.5 L68 44.5 Z" fill="#e2e8f0" stroke="#0f172a" stroke-width="1.2"/>
+    <ellipse cx="36" cy="44" rx="8.2" ry="9.5" fill="#dbeafe" stroke="#0f172a" stroke-width="1.2"/>
+    <ellipse cx="84" cy="44" rx="8.2" ry="9.5" fill="#dbeafe" stroke="#0f172a" stroke-width="1.2"/>
+    <path d="M49 26 C49 20.5 53.5 17.5 60 17.5 C66.5 17.5 71 20.5 71 26 L71 45 C71 51.5 66.2 55 60 55 C53.8 55 49 51.5 49 45 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="1.35"/>
+  </svg>`;
+}
+
+const mitad = Math.ceil(POSICIONES.length / 2);
+const filaSuperior = POSICIONES.slice(0, mitad);
+const filaInferior = POSICIONES.slice(mitad);
+const PASO_MIN_STAND_PX = 260;
+anchoBaseEscena = Math.max(2400, Math.max(filaSuperior.length, filaInferior.length) * PASO_MIN_STAND_PX + 320);
+escenaPista.style.width = `${anchoBaseEscena}px`;
+escenaPista.style.minWidth = `${anchoBaseEscena}px`;
+
+function posicionarFila(listaFila, yPct, avionOffsetYPct) {
+  const count = listaFila.length, xInicio = 4.2, xFin = 95.8;
+  const paso = count > 1 ? (xFin - xInicio) / (count - 1) : 0;
+  listaFila.forEach((nombre, idx) => {
+    const x = xInicio + idx * paso, y = yPct;
+    const avionX = Math.min(96.5, Math.max(3.5, x));
+    const avionY = Math.min(92, Math.max(8, y + avionOffsetYPct));
+    POS[nombre] = { top: y + "%", left: x + "%", x, y, avionX, avionY, avionLeft: avionX + "%", avionTop: avionY + "%" };
+    const marcador = document.createElement("div");
+    marcador.className = "numero-posicion";
+    marcador.textContent = nombre;
+    marcador.style.top = y + "%";
+    marcador.style.left = x + "%";
+    escenaPista.appendChild(marcador);
+    standsDom[nombre] = marcador;
+  });
+}
+posicionarFila(filaSuperior, 19, 9.5);
+posicionarFila(filaInferior, 81, -9.5);
+
+const elementosVuelo = {}, vueloEnPosicion = {};
+const vueloCerrado = new Set(), vuelosCerradosDetalle = new Map();
+const vuelosDespachados = new Set();
+let baseVuelos = {};
+
+function resolverStand(pos) {
+  const raw = String(pos || "").trim().toUpperCase();
+  if (!raw) return "";
+  if (POS[raw]) return raw;
+  const sinCeros = normalizarPos(raw);
+  if (POS[sinCeros]) return sinCeros;
+  const match = Object.keys(POS).find(k => normalizarPos(k) === sinCeros);
+  return match || raw;
+}
+
+const canvasLlegadas = document.getElementById("canvasLlegadas");
+const ctxLlegadas = canvasLlegadas.getContext("2d");
+const animacionesLlegada = new Map();
+const relevosEnCurso = new Map();
+const pendientesPorPosicion = new Map();
+let ultimoFrameLlegadas = performance.now();
+
+/* Ventana arrastrable estilo Windows para el cartel de detalle */
+let dragActivo = false, dragOffsetX = 0, dragOffsetY = 0;
+
+function clamarPosicionCartel(left, top) {
+  const rect = cartelDetalle.getBoundingClientRect();
+  const ancho = rect.width || 460;
+  const alto = Math.min(rect.height || 360, window.innerHeight * 0.86);
+  const maxLeft = Math.max(10, window.innerWidth - ancho - 10);
+  const maxTop = Math.max(10, window.innerHeight - alto - 10);
+  return {
+    left: Math.min(maxLeft, Math.max(10, left)),
+    top: Math.min(maxTop, Math.max(10, top))
+  };
+}
+
+cartelCabeceraDrag.addEventListener("pointerdown", (e) => {
+  if (e.target.closest("button")) return;
+  const rect = cartelDetalle.getBoundingClientRect();
+  dragActivo = true;
+  cartelMovidoManual = true;
+  cartelFijadoPorClick = true;
+  dragOffsetX = e.clientX - rect.left;
+  dragOffsetY = e.clientY - rect.top;
+  cartelDetalle.classList.add("arrastrando");
+  cartelCabeceraDrag.setPointerCapture(e.pointerId);
+  e.preventDefault();
+});
+
+cartelCabeceraDrag.addEventListener("pointermove", (e) => {
+  if (!dragActivo) return;
+  const pos = clamarPosicionCartel(e.clientX - dragOffsetX, e.clientY - dragOffsetY);
+  cartelDetalle.style.bottom = "auto";
+  cartelDetalle.style.right = "auto";
+  cartelDetalle.style.left = `${pos.left}px`;
+  cartelDetalle.style.top = `${pos.top}px`;
+});
+
+function terminarArrastreCartel(e) {
+  if (!dragActivo) return;
+  dragActivo = false;
+  cartelDetalle.classList.remove("arrastrando");
+  if (e && cartelCabeceraDrag.hasPointerCapture(e.pointerId)) {
+    cartelCabeceraDrag.releasePointerCapture(e.pointerId);
+  }
+}
+
+cartelCabeceraDrag.addEventListener("pointerup", terminarArrastreCartel);
+cartelCabeceraDrag.addEventListener("pointercancel", terminarArrastreCartel);
+
+window.addEventListener("resize", () => {
+  if (!cartelDetalle.classList.contains("visible")) return;
+  const rect = cartelDetalle.getBoundingClientRect();
+  const pos = clamarPosicionCartel(rect.left, rect.top);
+  cartelDetalle.style.left = `${pos.left}px`;
+  cartelDetalle.style.top = `${pos.top}px`;
+});
+
+function formatearClave(clave) {
+  return String(clave).replace(/([A-Z])/g, " $1").replace(/[_-]+/g, " ").trim();
+}
+
+function normalizarListaFotos(fotos) {
+  if (!fotos) return [];
+  if (Array.isArray(fotos)) return fotos.map(f => String(f || "").trim()).filter(Boolean);
+  if (typeof fotos === "string") {
+    const limpio = fotos.trim();
+    if (!limpio) return [];
+    try {
+      const parsed = JSON.parse(limpio);
+      if (Array.isArray(parsed)) return parsed.map(f => String(f || "").trim()).filter(Boolean);
+      return [limpio];
+    } catch (_) {
+      return limpio.split(",").map(s => s.trim()).filter(Boolean);
+    }
+  }
+  return [];
+}
+
+function resolverUrlFoto(ruta) {
+  const r = String(ruta || "").trim();
+  if (!r) return "";
+  if (/^(https?:\/\/|data:|blob:)/i.test(r)) return r;
+  const base = (typeof SERVIDOR !== "undefined" && SERVIDOR) ? SERVIDOR : DIRECCION_BASE;
+  return `${String(base).replace(/\/+$/, "")}/${r.replace(/^\/+/, "")}`;
+}
+
+function liberarBlobVisor() {
+  if (blobUrlVisorActual) {
+    URL.revokeObjectURL(blobUrlVisorActual);
+    blobUrlVisorActual = "";
+  }
+}
+
+async function abrirVisorFotoHistorial(url, nombre) {
+  liberarBlobVisor();
+  visorFotoTitulo.textContent = nombre || "FOTO";
+  visorFotoAbrir.href = url;
+  visorFotoEstado.textContent = "Cargando imagen...";
+  visorFotoImg.removeAttribute("src");
+  visorFotoModal.classList.add("abierto");
+
+  visorFotoImg.onload = () => {
+    visorFotoEstado.textContent = url;
+  };
+
+  visorFotoImg.onerror = async () => {
+    try {
+      const resp = await fetch(url, {
+        headers: { "ngrok-skip-browser-warning": "true" }
+      });
+      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+      const blob = await resp.blob();
+      blobUrlVisorActual = URL.createObjectURL(blob);
+      visorFotoImg.src = blobUrlVisorActual;
+      visorFotoEstado.textContent = `${nombre} (cargada vía túnel)`;
+    } catch (_) {
+      visorFotoEstado.textContent = "No se pudo cargar la foto. Probá 'Abrir original'.";
+    }
+  };
+
+  visorFotoImg.src = url;
+}
+
+function cerrarVisorFotoHistorial() {
+  visorFotoModal.classList.remove("abierto");
+  visorFotoImg.removeAttribute("src");
+  visorFotoEstado.textContent = "";
+  liberarBlobVisor();
+}
+
+visorFotoModal.addEventListener("click", (e) => {
+  if (e.target === visorFotoModal) cerrarVisorFotoHistorial();
+});
+
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && visorFotoModal.classList.contains("abierto")) {
+    cerrarVisorFotoHistorial();
+  }
+});
+
+function crearFilaCartel(claveTexto, valorNodeOElemento) {
+  const fila = document.createElement("div");
+  fila.className = "cartel-fila";
+
+  const spanClave = document.createElement("span");
+  spanClave.className = "cartel-clave";
+  spanClave.textContent = claveTexto;
+
+  const divValor = document.createElement("div");
+  divValor.className = "cartel-valor";
+  if (valorNodeOElemento instanceof Node) {
+    divValor.appendChild(valorNodeOElemento);
+  } else {
+    divValor.textContent = String(valorNodeOElemento);
+  }
+
+  fila.append(spanClave, divValor);
+  return fila;
+}
+
+function construirBloqueFotosDestacadas(fotos) {
+  const lista = normalizarListaFotos(fotos);
+  if (!lista.length) return null;
+
+  const marco = document.createElement("div");
+  marco.className = "cartel-fotos-destacadas";
+  marco.id = "bloqueFotosCartel";
+
+  const cabecera = document.createElement("div");
+  cabecera.className = "cartel-fotos-cabecera";
+  cabecera.innerHTML = `<span>FOTOS (${lista.length})</span><span>Clic para ampliar</span>`;
+
+  const wrap = document.createElement("div");
+  wrap.className = "historial-fotos-lista";
+
+  lista.forEach((ruta) => {
+    const url = resolverUrlFoto(ruta);
+    const nombre = ruta.split("/").pop() || ruta;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "historial-foto-chip";
+    btn.title = `Ver ${nombre}`;
+
+    const mini = document.createElement("img");
+    mini.src = url;
+    mini.alt = nombre;
+    mini.loading = "lazy";
+    mini.onerror = () => { mini.style.display = "none"; };
+
+    const lbl = document.createElement("span");
+    lbl.textContent = nombre;
+
+    btn.append(mini, lbl);
+    btn.addEventListener("click", (ev) => {
+      ev.stopPropagation();
+      abrirVisorFotoHistorial(url, nombre);
+    });
+    wrap.appendChild(btn);
+  });
+
+  marco.append(cabecera, wrap);
+  return marco;
+}
+
+function construirBloqueOperativoColapsable(operativo) {
+  const contenedor = document.createElement("div");
+  contenedor.style.width = "100%";
+
+  const entradas = typeof operativo === "object" && operativo !== null
+    ? Object.entries(operativo)
+    : [];
+  const resumen = entradas.length ? `${entradas.length} etapas` : "ver";
+
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "operativo-toggle";
+  btn.textContent = `Mostrar (${resumen})`;
+
+  const panel = document.createElement("div");
+  panel.className = "operativo-panel";
+
+  if (entradas.length) {
+    entradas.forEach(([etapa, datos]) => {
+      const fila = document.createElement("div");
+      fila.className = "operativo-item";
+      const spanEtapa = document.createElement("span");
+      spanEtapa.className = "operativo-etapa";
+      spanEtapa.textContent = formatearClave(etapa);
+
+      const spanEstado = document.createElement("span");
+      spanEstado.className = "operativo-estado";
+      if (datos && typeof datos === "object") {
+        const hecho = datos.hecho === true ? "✓" : (datos.hecho === false ? "✗" : "");
+        const hora = datos.hora ? ` ${datos.hora}` : "";
+        spanEstado.textContent = `${hecho}${hora}`.trim() || JSON.stringify(datos);
+      } else {
+        spanEstado.textContent = String(datos);
+      }
+      fila.append(spanEtapa, spanEstado);
+      panel.appendChild(fila);
+    });
+  } else {
+    panel.textContent = String(operativo);
+  }
+
+  btn.addEventListener("click", (ev) => {
+    ev.stopPropagation();
+    const abierto = panel.classList.toggle("abierto");
+    btn.textContent = abierto ? `Ocultar (${resumen})` : `Mostrar (${resumen})`;
+  });
+
+  contenedor.append(btn, panel);
+  return contenedor;
+}
+
+function irAFotosEnCartel() {
+  const bloque = document.getElementById("bloqueFotosCartel");
+  if (bloque) bloque.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function mostrarCartelVueloCerrado(detalle, clientX, clientY) {
+  if (!detalle) return;
+  const vuelo = detalle.nroVuelo || detalle.vuelo || "Vuelo";
+  const pos = resolverStand(detalle.posicion) || "—";
+  const flota = etiquetaFlotaCorta(obtenerFlotaVuelo(detalle));
+  cartelTitulo.textContent = `HISTORIAL · ${vuelo} (POS ${pos} · ${flota})`;
+
+  const fotosRaw = detalle.fotos ?? detalle.Fotos ?? detalle.foto ?? detalle.Foto;
+  const bloqueFotos = construirBloqueFotosDestacadas(fotosRaw);
+  cartelFotosTop.innerHTML = "";
+  if (bloqueFotos) {
+    cartelFotosTop.appendChild(bloqueFotos);
+    btnIrFotosCartel.style.display = "inline-block";
+  } else {
+    btnIrFotosCartel.style.display = "none";
+  }
+
+  const clavesPrioritarias = [
+    ["matricula", "Matrícula"],
+    ["encargado", "Grupo / Encargado"],
+    ["encargadoAsignado", "Grupo designado"],
+    ["horaSubida", "Hora de subida"],
+    ["horaBajada", "Hora de bajada"],
+    ["estado", "Estado"]
+  ];
+  const usadas = new Set(["nroVuelo", "vuelo", "posicion"]);
+  const fragmento = document.createDocumentFragment();
+
+  clavesPrioritarias.forEach(([k, label]) => {
+    const val = detalle[k];
+    if (val !== undefined && val !== null && String(val).trim() !== "" && String(val) !== "—") {
+      fragmento.appendChild(crearFilaCartel(label, val));
+      usadas.add(k);
+    }
+  });
+
+  Object.entries(detalle).forEach(([k, val]) => {
+    if (usadas.has(k) || k.startsWith("_")) return;
+    if (val === undefined || val === null || String(val).trim() === "") return;
+
+    const keyNorm = k.toLowerCase();
+    if (keyNorm === "fotos" || keyNorm === "foto") return;
+
+    if (keyNorm === "operativo" && typeof val === "object") {
+      fragmento.appendChild(crearFilaCartel(formatearClave(k), construirBloqueOperativoColapsable(val)));
+      return;
+    }
+
+    const texto = typeof val === "object" ? JSON.stringify(val) : String(val);
+    fragmento.appendChild(crearFilaCartel(formatearClave(k), texto));
+  });
+
+  cartelCuerpo.innerHTML = "";
+  if (fragmento.childNodes.length) {
+    cartelCuerpo.appendChild(fragmento);
+  } else {
+    cartelCuerpo.appendChild(crearFilaCartel("Sin registros adicionales", ""));
+  }
+
+  cartelDetalle.classList.add("visible");
+  if (!cartelMovidoManual) {
+    const pos = clamarPosicionCartel(clientX + 14, clientY + 14);
+    cartelDetalle.style.bottom = "auto";
+    cartelDetalle.style.right = "auto";
+    cartelDetalle.style.left = `${pos.left}px`;
+    cartelDetalle.style.top = `${pos.top}px`;
+  }
+}
+
+function ocultarCartelVuelo() {
+  dragActivo = false;
+  cartelFijadoPorClick = false;
+  cartelMovidoManual = false;
+  cartelDetalle.classList.remove("visible", "arrastrando");
+}
+
+function buscarHitCerrado(clientX, clientY) {
+  const rect = canvasLlegadas.getBoundingClientRect();
+  const x = clientX - rect.left, y = clientY - rect.top;
+  for (let i = hitBoxesCerrados.length - 1; i >= 0; i--) {
+    const h = hitBoxesCerrados[i];
+    if (Math.hypot(x - h.x, y - h.y) <= h.r) return h.id;
+  }
+  return null;
+}
+
+canvasLlegadas.addEventListener("mousemove", (e) => {
+  if (cartelFijadoPorClick || dragActivo) return;
+  const id = buscarHitCerrado(e.clientX, e.clientY);
+  if (id && vuelosCerradosDetalle.has(id)) {
+    canvasLlegadas.style.cursor = "pointer";
+    mostrarCartelVueloCerrado(vuelosCerradosDetalle.get(id), e.clientX, e.clientY);
+  } else {
+    canvasLlegadas.style.cursor = "default";
+    if (!cartelMovidoManual) cartelDetalle.classList.remove("visible");
+  }
+});
+
+canvasLlegadas.addEventListener("click", (e) => {
+  const id = buscarHitCerrado(e.clientX, e.clientY);
+  if (id && vuelosCerradosDetalle.has(id)) {
+    cartelFijadoPorClick = true;
+    mostrarCartelVueloCerrado(vuelosCerradosDetalle.get(id), e.clientX, e.clientY);
+  } else if (!cartelMovidoManual) {
+    ocultarCartelVuelo();
+  }
+});
+
+function programarAutoOcultarNotif() {
+  clearTimeout(timerAutoOcultarNotif);
+  timerAutoOcultarNotif = setTimeout(() => { notificacionesLlegada.classList.add("oculta"); }, 10000);
+}
+
+function actualizarNotificacionEstacionados(forzarMostrar = false) {
+  const estacionados = [...animacionesLlegada.values()].filter(
+    (a) => a.done && !vueloCerrado.has(a.id) && !vuelosDespachados.has(a.id) && vueloEnPosicion[a.pos] === a.id && !relevosEnCurso.has(a.pos)
+  );
+  if (estacionados.length === 0) {
+    notifOcultadaManual = false; firmaUltimaNotif = ""; clearTimeout(timerAutoOcultarNotif);
+    notificacionesLlegada.classList.add("oculta"); notificacionesLlegada.innerHTML = "";
+    return;
+  }
+  const firmaActual = estacionados.map((a) => `${a.id}|${a.pos}|${a.grupo}|${a.matricula}|${a.flota}`).sort().join(";");
+  const hayCambio = firmaActual !== firmaUltimaNotif;
+  if (hayCambio) { firmaUltimaNotif = firmaActual; notifOcultadaManual = false; }
+  if (notifOcultadaManual && !forzarMostrar) return;
+
+  const titulo = estacionados.length === 1 ? "1 vuelo en posición" : `${estacionados.length} vuelos en posición`;
+  const itemsHtml = estacionados.map((a) => {
+    const grupoTxt = (a.grupo && a.grupo !== "—") ? `GRUPO ${a.grupo}` : "PENDIENTE DE ASIGNACIÓN";
+    const matTxt = a.matricula || "SIN MATRÍCULA";
+    const flotaTxt = a.flota === "embraer" ? "EMBRAER · " : "";
+    const vueloTxt = a.nroVuelo ? `${a.nroVuelo} · ` : "";
+    return `<div class="notif-item-vuelo">
+      <div class="notif-llegada-detalle">${flotaTxt}${matTxt} · POS ${a.pos}</div>
+      <div class="notif-llegada-sub">${vueloTxt}Asignado a ${grupoTxt}</div>
+    </div>`;
+  }).join("");
+
+  notificacionesLlegada.innerHTML = `<div class="notif-llegada">
+    <button type="button" class="notif-cerrar" aria-label="Cerrar notificación" onclick="cerrarNotificacionLlegada()">✕</button>
+    <div class="notif-llegada-cabecera"><span class="notif-punto"></span><div class="notif-llegada-titulo">${titulo}</div></div>
+    <div class="notif-lista-items">${itemsHtml}</div>
+  </div>`;
+
+  if (hayCambio || forzarMostrar) { notificacionesLlegada.classList.remove("oculta"); programarAutoOcultarNotif(); }
+}
+
+function mostrarNotificacionLlegada() { notifOcultadaManual = false; actualizarNotificacionEstacionados(true); }
+function cerrarNotificacionLlegada(id = null) {
+  if (id) { actualizarNotificacionEstacionados(false); return; }
+  notifOcultadaManual = true; clearTimeout(timerAutoOcultarNotif); notificacionesLlegada.classList.add("oculta");
+}
+
+function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+function lerpAngle(a, b, t) {
+  let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
+  if (diff < -Math.PI) diff += Math.PI * 2;
+  return a + diff * t;
+}
+
+function glowDotCanvas(x, y, radius, color, alpha = 0.85) {
+  const g = ctxLlegadas.createRadialGradient(x, y, 0, x, y, radius);
+  g.addColorStop(0, color); g.addColorStop(1, "rgba(0,0,0,0)");
+  ctxLlegadas.save(); ctxLlegadas.globalAlpha = alpha; ctxLlegadas.fillStyle = g;
+  ctxLlegadas.beginPath(); ctxLlegadas.arc(x, y, radius, 0, Math.PI * 2); ctxLlegadas.fill(); ctxLlegadas.restore();
+}
+
+function drawFuselagePathCanvas(c, esEmbraer = false) {
+  const halfW = esEmbraer ? 26 : 32, noseY = esEmbraer ? -194 : -184, tailY = esEmbraer ? 286 : 298;
+  c.beginPath(); c.moveTo(0, noseY);
+  c.bezierCurveTo(halfW * 0.7, noseY + 14, halfW, -135, halfW, -95); c.lineTo(halfW, 206);
+  c.quadraticCurveTo(halfW * 0.7, tailY - 26, 0, tailY); c.quadraticCurveTo(-halfW * 0.7, tailY - 26, -halfW, 206);
+  c.lineTo(-halfW, -95); c.bezierCurveTo(-halfW, -135, -halfW * 0.7, noseY + 14, 0, noseY); c.closePath();
+}
+
+function buildCurveForStand(coord, w, h) {
+  const targetX = (coord.avionX / 100) * w, targetY = (coord.avionY / 100) * h;
+  const dirSign = coord.y < 50 ? -1 : 1, startY = h * 0.5;
+  return { p0: { x: targetX + (dirSign < 0 ? -w * 0.03 : w * 0.03), y: startY }, p1: { x: targetX, y: startY + (targetY - startY) * 0.45 }, p2: { x: targetX, y: targetY - dirSign * 44 }, targetX, targetY, dirSign };
+}
+
+function sampleStandCurve(curve, s) {
+  if (s <= 0.65) {
+    const u = s / 0.65, inv = 1 - u;
+    const x = inv * inv * curve.p0.x + 2 * inv * u * curve.p1.x + u * u * curve.p2.x;
+    const y = inv * inv * curve.p0.y + 2 * inv * u * curve.p1.y + u * u * curve.p2.y;
+    const dx = 2 * inv * (curve.p1.x - curve.p0.x) + 2 * u * (curve.p2.x - curve.p1.x);
+    const dy = 2 * inv * (curve.p1.y - curve.p0.y) + 2 * u * (curve.p2.y - curve.p1.y);
+    return { x, y, heading: Math.atan2(dy, dx) };
+  }
+  const u = (s - 0.65) / 0.35;
+  return { x: curve.targetX, y: curve.p2.y + (curve.targetY - curve.p2.y) * u, heading: curve.dirSign < 0 ? -Math.PI / 2 : Math.PI / 2 };
+}
+
+function iniciarAnimacionLlegada(id, pos, matricula, grupo = "—", nroVuelo = "", flota = "737") {
+  const stand = resolverStand(pos);
+  if (!POS[stand] || vueloCerrado.has(id) || vuelosDespachados.has(id)) return;
+  const ex = animacionesLlegada.get(id);
+  if (ex) { ex.pos = stand; ex.grupo = grupo; ex.nroVuelo = nroVuelo; ex.matricula = matricula || ex.matricula; ex.flota = flota || ex.flota; return; }
+  animacionesLlegada.set(id, {
+    id, pos: stand, matricula: matricula || "", grupo: grupo || "—", nroVuelo: nroVuelo || "", flota: flota || "737",
+    progress: 0, duration: 7.8, enginesOn: true, chockTimer: 0, done: false, notified: false, closeAnimStart: null, horaCierre: ""
+  });
+}
+
+function drawEngineAndNavEffects(t, enginesOn, esEmbraer = false) {
+  const engOffsetX = esEmbraer ? 56 : 74;
+  if (enginesOn) {
+    [-engOffsetX, engOffsetX].forEach((ex) => {
+      for (let r = 0; r < 3; r++) {
+        const p = (t * 1.55 + r * 0.33) % 1;
+        const grad = ctxLlegadas.createRadialGradient(ex, 84 + p * 68, 2, ex, 84 + p * 68, 24 + p * 22);
+        grad.addColorStop(0, `rgba(125, 211, 252, ${(1 - p) * 0.38})`);
+        grad.addColorStop(0.55, `rgba(226, 232, 240, ${(1 - p) * 0.24})`);
+        grad.addColorStop(1, "rgba(0,0,0,0)");
+        ctxLlegadas.fillStyle = grad;
+        ctxLlegadas.beginPath(); ctxLlegadas.ellipse(ex, 84 + p * 68, 18 + p * 16, 26 + p * 24, 0, 0, Math.PI * 2); ctxLlegadas.fill();
+      }
+      const corePulse = 0.65 + 0.35 * Math.sin(t * 14);
+      glowDotCanvas(ex, 78, 22, esEmbraer ? "rgba(34, 211, 238, 0.9)" : "rgba(255, 208, 0, 0.85)", 0.45 * corePulse);
+    });
+  }
+  const wingTipX = esEmbraer ? 212 : 246;
+  const navPulse = 0.65 + 0.35 * Math.sin(t * 5.2);
+  glowDotCanvas(-wingTipX, 56, 42, "rgba(239, 68, 68, 0.95)", 0.92 * navPulse);
+  glowDotCanvas(wingTipX, 56, 42, "rgba(34, 197, 94, 0.95)", 0.92 * navPulse);
+  const beaconPulse = 0.2 + 0.8 * Math.pow(Math.abs(Math.sin(t * 4.4)), 2);
+  const strobeFlash = Math.pow(Math.max(0, Math.sin(t * 11)), 8);
+  glowDotCanvas(0, -88, 34, "rgba(239, 68, 68, 0.98)", beaconPulse);
+  ctxLlegadas.fillStyle = `rgba(255, 82, 82, ${0.4 + 0.6 * beaconPulse})`;
+  ctxLlegadas.beginPath(); ctxLlegadas.arc(0, -88, 6.5, 0, Math.PI * 2); ctxLlegadas.fill();
+  if (strobeFlash > 0.08) {
+    glowDotCanvas(0, 232, 42, "rgba(255, 255, 255, 0.98)", strobeFlash);
+    glowDotCanvas(-wingTipX, 56, 32, "rgba(255, 255, 255, 0.9)", strobeFlash * 0.7);
+    glowDotCanvas(wingTipX, 56, 32, "rgba(255, 255, 255, 0.9)", strobeFlash * 0.7);
+  }
+}
+
+function drawChockWedge(x, y, angle, color, alpha = 0.92) {
+  ctxLlegadas.save(); ctxLlegadas.translate(x, y); ctxLlegadas.rotate(angle); ctxLlegadas.globalAlpha = alpha;
+  ctxLlegadas.fillStyle = color; ctxLlegadas.strokeStyle = "rgba(2, 6, 23, 0.85)"; ctxLlegadas.lineWidth = 1.4;
+  ctxLlegadas.beginPath(); ctxLlegadas.moveTo(-7, 4); ctxLlegadas.lineTo(7, 4); ctxLlegadas.lineTo(4.5, -4); ctxLlegadas.lineTo(-4.5, -4);
+  ctxLlegadas.closePath(); ctxLlegadas.fill(); ctxLlegadas.stroke(); ctxLlegadas.restore();
+}
+
+function drawClosedStandOverlay(anim, curve, t, scale, mostrarCalzos = true) {
+  const esEmbraer = anim.flota === "embraer";
+  ctxLlegadas.save(); ctxLlegadas.translate(curve.targetX, curve.targetY);
+  if (anim.closeAnimStart !== null) {
+    const elapsed = t - anim.closeAnimStart;
+    if (elapsed >= 0 && elapsed <= 1.4) {
+      const p = elapsed / 1.4;
+      ctxLlegadas.strokeStyle = `rgba(52, 211, 153, ${(1 - p) * 0.75})`; ctxLlegadas.lineWidth = 2.2;
+      ctxLlegadas.beginPath(); ctxLlegadas.arc(0, 0, (95 + p * 110) * scale, 0, Math.PI * 2); ctxLlegadas.stroke();
+    }
+  }
+  ctxLlegadas.setLineDash([7, 6]);
+  ctxLlegadas.strokeStyle = esEmbraer ? "rgba(103, 232, 249, 0.48)" : "rgba(52, 211, 153, 0.42)";
+  ctxLlegadas.lineWidth = 1.6;
+  ctxLlegadas.beginPath(); ctxLlegadas.arc(0, 0, 108 * scale, 0, Math.PI * 2); ctxLlegadas.stroke(); ctxLlegadas.setLineDash([]);
+
+  if (mostrarCalzos) {
+    ctxLlegadas.rotate(curve.dirSign < 0 ? 0 : Math.PI); ctxLlegadas.scale(scale, scale);
+    const settlePulse = (anim.closeAnimStart !== null && (t - anim.closeAnimStart) < 1.8) ? 0.65 + 0.35 * Math.sin((t - anim.closeAnimStart) * 14) : 0.95;
+    const mainGearX = esEmbraer ? 36 : 44;
+    drawChockWedge(0, -134, 0, "#fbbf24", settlePulse); drawChockWedge(0, -110, Math.PI, "#fbbf24", settlePulse);
+    drawChockWedge(-mainGearX, 14, 0, "#34d399", settlePulse); drawChockWedge(-mainGearX, 46, Math.PI, "#34d399", settlePulse);
+    drawChockWedge(mainGearX, 14, 0, "#34d399", settlePulse); drawChockWedge(mainGearX, 46, Math.PI, "#34d399", settlePulse);
+  }
+  ctxLlegadas.restore();
+}
+
+function drawPushbackTractor(x, y, rotAngle, scale, t, emitSmoke = false) {
+  ctxLlegadas.save(); ctxLlegadas.translate(x, y); ctxLlegadas.rotate(rotAngle); ctxLlegadas.scale(scale, scale);
+  if (emitSmoke) {
+    for (let i = 0; i < 6; i++) {
+      const p = (t * 1.1 + i * 0.17) % 1;
+      ctxLlegadas.save(); ctxLlegadas.globalAlpha = (1 - p) * 0.34; ctxLlegadas.fillStyle = i % 2 === 0 ? "#cbd5e1" : "#94a3b8";
+      ctxLlegadas.beginPath(); ctxLlegadas.arc(Math.sin(t * 5 + i * 2.1) * (10 + p * 18), -108 - p * 56, 8 + p * 17, 0, Math.PI * 2); ctxLlegadas.fill(); ctxLlegadas.restore();
+    }
+  }
+  ctxLlegadas.strokeStyle = "#fde047"; ctxLlegadas.lineWidth = 6; ctxLlegadas.beginPath(); ctxLlegadas.moveTo(0, 12); ctxLlegadas.lineTo(0, -48); ctxLlegadas.stroke();
+  ctxLlegadas.fillStyle = "#f59e0b"; ctxLlegadas.strokeStyle = "#0f172a"; ctxLlegadas.lineWidth = 2.2;
+  ctxLlegadas.beginPath(); ctxLlegadas.roundRect(-24, -106, 48, 62, 10); ctxLlegadas.fill(); ctxLlegadas.stroke();
+  ctxLlegadas.fillStyle = "#0f172a"; ctxLlegadas.beginPath(); ctxLlegadas.roundRect(-16, -98, 32, 18, 5); ctxLlegadas.fill();
+  const pulse = 0.55 + 0.45 * Math.sin(t * 16);
+  glowDotCanvas(0, -76, 36, "rgba(251, 191, 36, 0.95)", pulse);
+  ctxLlegadas.fillStyle = "#fef08a"; ctxLlegadas.beginPath(); ctxLlegadas.arc(0, -76, 7, 0, Math.PI * 2); ctxLlegadas.fill(); ctxLlegadas.restore();
+}
+
+function drawMarshaller(x, y, rotAngle, scale, t, autorizado) {
+  ctxLlegadas.save(); ctxLlegadas.translate(x, y); ctxLlegadas.rotate(rotAngle); ctxLlegadas.scale(scale, scale);
+  ctxLlegadas.fillStyle = "#bef264"; ctxLlegadas.strokeStyle = "#0f172a"; ctxLlegadas.lineWidth = 2;
+  ctxLlegadas.beginPath(); ctxLlegadas.arc(0, 0, 15, 0, Math.PI * 2); ctxLlegadas.fill(); ctxLlegadas.stroke();
+  const swing = autorizado ? Math.sin(t * 12) * 0.65 : 0.15;
+  [-1, 1].forEach((side) => {
+    ctxLlegadas.save(); ctxLlegadas.translate(side * 16, -4); ctxLlegadas.rotate(side * (0.55 + swing));
+    ctxLlegadas.fillStyle = autorizado ? "#34d399" : "#fb7185"; ctxLlegadas.beginPath(); ctxLlegadas.roundRect(-4, -26, 8, 26, 3); ctxLlegadas.fill();
+    glowDotCanvas(0, -24, 18, autorizado ? "rgba(52, 211, 153, 0.95)" : "rgba(251, 113, 133, 0.9)", 0.85); ctxLlegadas.restore();
+  });
+  ctxLlegadas.restore();
+}
+
+function drawArrivalAircraftCanvas(anim, curve, t, scale, esCerrado, overridePose = null, overrideAlpha = 1, mostrarCalzos = true, motoresEncendidosOverride = null) {
+  const esEmbraer = anim.flota === "embraer";
+  const pose = overridePose || (anim.done || esCerrado
+    ? { x: curve.targetX, y: curve.targetY, heading: curve.dirSign < 0 ? -Math.PI / 2 : Math.PI / 2 }
+    : sampleStandCurve(curve, easeOutCubic(anim.progress)));
+
+  if (esCerrado && !overridePose) drawClosedStandOverlay(anim, curve, t, scale, mostrarCalzos);
+
+  ctxLlegadas.save(); ctxLlegadas.translate(pose.x, pose.y); ctxLlegadas.rotate(pose.heading + Math.PI / 2); ctxLlegadas.scale(scale, scale);
+  ctxLlegadas.imageSmoothingEnabled = true; ctxLlegadas.imageSmoothingQuality = "high";
+
+  if (esCerrado && !overridePose) {
+    ctxLlegadas.filter = esEmbraer ? "grayscale(0.32) brightness(0.8) contrast(1.04)" : "grayscale(0.38) brightness(0.78) contrast(1.03)";
+    ctxLlegadas.globalAlpha = 0.92 * overrideAlpha;
+  } else {
+    ctxLlegadas.globalAlpha = overrideAlpha;
+    const motoresActivos = motoresEncendidosOverride !== null ? motoresEncendidosOverride : anim.enginesOn;
+    drawEngineAndNavEffects(t, motoresActivos, esEmbraer);
+  }
+
+  const spriteListo = esEmbraer ? spriteEmbraerListo : sprite737Listo;
+  const spriteImg = esEmbraer ? imgEmbraer : img737;
+
+  if (spriteListo) {
+    const anchoSprite = esEmbraer ? 510 : 540;
+    const altoSprite = esEmbraer ? 530 : 560;
+    ctxLlegadas.drawImage(spriteImg, -anchoSprite / 2, -245, anchoSprite, altoSprite);
+  } else {
+    ctxLlegadas.save(); ctxLlegadas.translate(22, 16); ctxLlegadas.fillStyle = "rgba(2, 6, 23, 0.48)"; drawFuselagePathCanvas(ctxLlegadas, esEmbraer); ctxLlegadas.fill(); ctxLlegadas.restore();
+    ctxLlegadas.fillStyle = esCerrado ? "#64748b" : (esEmbraer ? "#38bdf8" : "#cbd5e1");
+    ctxLlegadas.strokeStyle = "#1e293b"; ctxLlegadas.lineWidth = 1.6;
+    ctxLlegadas.beginPath(); ctxLlegadas.moveTo(-22, -26); ctxLlegadas.lineTo(-228, 98); ctxLlegadas.lineTo(-224, 118); ctxLlegadas.lineTo(-26, 78); ctxLlegadas.lineTo(26, 78); ctxLlegadas.lineTo(224, 118); ctxLlegadas.lineTo(228, 98); ctxLlegadas.lineTo(22, -26); ctxLlegadas.closePath(); ctxLlegadas.fill(); ctxLlegadas.stroke();
+  }
+  ctxLlegadas.restore();
+
+  if ((anim.done || esCerrado) && anim.matricula && overrideAlpha > 0.25) {
+    const offsetY = curve.dirSign < 0 ? 96 : -96;
+    const labelY = pose.y + offsetY;
+    const horaTxt = anim.horaCierre ? ` ${anim.horaCierre}` : "";
+    const flotaPrefix = esEmbraer ? "E190 · " : "";
+    const text = overridePose
+      ? `SALIENDO · ${flotaPrefix}${anim.matricula}`
+      : (esCerrado ? `CHOCKS SET · ${flotaPrefix}${anim.matricula}${horaTxt}` : `${flotaPrefix}${anim.matricula} · G${anim.grupo}`);
+
+    ctxLlegadas.save(); ctxLlegadas.globalAlpha = overrideAlpha; ctxLlegadas.font = "800 9.5px 'Inter', sans-serif";
+    const tw = ctxLlegadas.measureText(text).width;
+    ctxLlegadas.fillStyle = esCerrado ? "rgba(6, 28, 36, 0.92)" : "rgba(4, 20, 46, 0.92)";
+    ctxLlegadas.strokeStyle = esCerrado ? "rgba(52, 211, 153, 0.72)" : (esEmbraer ? "rgba(103, 232, 249, 0.85)" : "rgba(255, 208, 0, 0.85)");
+    ctxLlegadas.lineWidth = 1.1;
+    ctxLlegadas.beginPath(); ctxLlegadas.roundRect(pose.x - tw / 2 - 7, labelY - 8.5, tw + 14, 17, 4); ctxLlegadas.fill(); ctxLlegadas.stroke();
+    ctxLlegadas.fillStyle = esCerrado ? "#6ee7b7" : (esEmbraer ? "#67e8f9" : "#ffd000");
+    ctxLlegadas.textAlign = "center"; ctxLlegadas.textBaseline = "middle"; ctxLlegadas.fillText(text, pose.x, labelY + 0.5); ctxLlegadas.restore();
+  }
+}
+
+function drawRelevoScene(pos, relevo, curve, t, scale) {
+  const outgoing = relevo.outgoingAnim;
+  const centerY = curve.targetY + (curve.dirSign < 0 ? 195 : -195);
+  const pushP = relevo.phase === "pushback" ? easeInOutCubic(relevo.progress) : (relevo.phase === "hook" ? 0 : 1);
+  const alignP = relevo.phase === "align_right" ? easeInOutCubic(relevo.progress) : ((relevo.phase === "signal_go" || relevo.phase === "takeoff") ? 1 : 0);
+  const takeoffP = relevo.phase === "takeoff" ? Math.pow(relevo.progress, 1.85) : 0;
+  const headingStand = curve.dirSign < 0 ? -Math.PI / 2 : Math.PI / 2;
+  const headingRight = 0;
+
+  const posX = curve.targetX + takeoffP * 1750;
+  const posY = curve.targetY + (centerY - curve.targetY) * pushP;
+  const heading = lerpAngle(headingStand, headingRight, alignP);
+  const pose = { x: posX, y: posY, heading };
+  const motoresEncendidos = relevo.phase === "signal_go" || relevo.phase === "takeoff";
+
+  drawArrivalAircraftCanvas(outgoing, curve, t, scale, false, pose, 0.96, false, motoresEncendidos);
+  if (relevo.phase === "hook" || relevo.phase === "pushback" || relevo.phase === "align_right") {
+    drawPushbackTractor(posX + Math.cos(heading) * (195 * scale), posY + Math.sin(heading) * (195 * scale), heading + Math.PI / 2, scale, t, relevo.phase !== "hook");
+  }
+  if (relevo.phase === "align_right" || relevo.phase === "signal_go") {
+    drawMarshaller(posX + Math.cos(heading) * (155 * scale) - Math.sin(heading) * (76 * scale), posY + Math.sin(heading) * (155 * scale) + Math.cos(heading) * (76 * scale), heading + Math.PI / 2, scale, t, relevo.phase === "signal_go");
+  }
+
+  const badgeY = curve.targetY + (curve.dirSign < 0 ? -125 : 125);
+  const textoFase = relevo.phase === "hook" ? `TRACTOR ACOPLADO · ${outgoing.matricula}`
+    : (relevo.phase === "pushback" ? `TRACTOR LLEVANDO AL CENTRO · ${outgoing.matricula}`
+      : (relevo.phase === "align_right" ? `ACOMODANDO TROMPA A LA DERECHA · ${outgoing.matricula}`
+        : (relevo.phase === "signal_go" ? `SEÑALERO: SALIDA AUTORIZADA · ${outgoing.matricula}` : `RODANDO A LA DERECHA · ${outgoing.matricula}`)));
+
+  ctxLlegadas.save(); ctxLlegadas.font = "800 9.5px 'Inter', sans-serif";
+  const tw = ctxLlegadas.measureText(textoFase).width;
+  ctxLlegadas.fillStyle = "rgba(4, 20, 46, 0.94)";
+  ctxLlegadas.strokeStyle = relevo.phase === "signal_go" || relevo.phase === "takeoff" ? "rgba(52, 211, 153, 0.92)" : "rgba(251, 191, 36, 0.9)";
+  ctxLlegadas.lineWidth = 1.2;
+  ctxLlegadas.beginPath(); ctxLlegadas.roundRect(curve.targetX - tw / 2 - 8, badgeY - 9, tw + 16, 18, 4); ctxLlegadas.fill(); ctxLlegadas.stroke();
+  ctxLlegadas.fillStyle = relevo.phase === "signal_go" || relevo.phase === "takeoff" ? "#6ee7b7" : "#fde047";
+  ctxLlegadas.textAlign = "center"; ctxLlegadas.textBaseline = "middle"; ctxLlegadas.fillText(textoFase, curve.targetX, badgeY + 0.5); ctxLlegadas.restore();
+}
+
+function liberarVueloDefinitivo(id, stand = "") {
+  vuelosDespachados.add(id);
+  vueloCerrado.delete(id);
+  vuelosCerradosDetalle.delete(id);
+  animacionesLlegada.delete(id);
+  const el = elementosVuelo[id];
+  if (el) { clearTimeout(el.llegadaTimer); el.contenedor.remove(); delete elementosVuelo[id]; }
+  const posKey = resolverStand(stand);
+  if (posKey && vueloEnPosicion[posKey] === id) delete vueloEnPosicion[posKey];
+  Object.keys(vueloEnPosicion).forEach(k => { if (vueloEnPosicion[k] === id) delete vueloEnPosicion[k]; });
+  cerrarNotificacionLlegada(id);
+  actualizarStandsOcupados();
+}
+
+function loopLlegadas(now) {
+  const dt = Math.min(0.05, (now - ultimoFrameLlegadas) / 1000);
+  ultimoFrameLlegadas = now;
+  const t = now / 1000;
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.max(1, anchoBaseEscena / zoomPista), h = Math.max(1, 720 / zoomPista);
+  if (canvasLlegadas.width !== Math.floor(w * dpr) || canvasLlegadas.height !== Math.floor(h * dpr)) {
+    canvasLlegadas.width = Math.floor(w * dpr); canvasLlegadas.height = Math.floor(h * dpr);
+  }
+  ctxLlegadas.save(); ctxLlegadas.scale(dpr, dpr); ctxLlegadas.imageSmoothingEnabled = true; ctxLlegadas.imageSmoothingQuality = "high";
+  ctxLlegadas.clearRect(0, 0, w, h);
+  const scale = Math.max(0.24, Math.min(0.46, (Math.min(w, h) / 1450) * 1.15));
+  hitBoxesCerrados = [];
+
+  for (const [pos, rel] of [...relevosEnCurso.entries()]) {
+    const coord = POS[pos];
+    if (!coord) { relevosEnCurso.delete(pos); continue; }
+    const curve = buildCurveForStand(coord, w, h);
+    rel.timer += dt;
+    if (rel.phase === "hook" && rel.timer >= 1.1) { rel.phase = "pushback"; rel.timer = 0; rel.progress = 0; }
+    else if (rel.phase === "pushback") { rel.progress = Math.min(1, rel.timer / 2.2); if (rel.progress >= 1) { rel.phase = "align_right"; rel.timer = 0; rel.progress = 0; } }
+    else if (rel.phase === "align_right") { rel.progress = Math.min(1, rel.timer / 2.0); if (rel.progress >= 1) { rel.phase = "signal_go"; rel.timer = 0; rel.progress = 0; } }
+    else if (rel.phase === "signal_go" && rel.timer >= 1.5) { rel.phase = "takeoff"; rel.timer = 0; rel.progress = 0; }
+    else if (rel.phase === "takeoff") {
+      rel.progress = Math.min(1, rel.timer / 3.4);
+      if (rel.progress >= 1) {
+        const out = rel.outgoingAnim;
+        relevosEnCurso.delete(pos);
+        liberarVueloDefinitivo(out.id, pos);
+
+        const nextFlight = pendientesPorPosicion.get(pos) || rel.incomingFlight;
+        pendientesPorPosicion.delete(pos);
+        if (nextFlight && !vuelosDespachados.has(nextFlight.id) && baseVuelos[nextFlight.id]) {
+          ubicarVueloDirecto(
+            nextFlight.id, pos, nextFlight.clase, nextFlight.matricula,
+            nextFlight.grupo, nextFlight.nroVuelo, nextFlight.detalleCompleto
+          );
+        } else {
+          actualizarStandsOcupados();
+        }
+        continue;
+      }
+    }
+    drawRelevoScene(pos, rel, curve, t, scale);
+  }
+
+  for (const [id, anim] of animacionesLlegada.entries()) {
+    if (vuelosDespachados.has(id)) continue;
+    if (relevosEnCurso.has(anim.pos) && relevosEnCurso.get(anim.pos).outgoingAnim.id === id) continue;
+    const coord = POS[anim.pos];
+    if (!coord || (vueloEnPosicion[anim.pos] !== id && !vueloCerrado.has(id))) continue;
+    const esCerrado = vueloCerrado.has(id);
+    const curve = buildCurveForStand(coord, w, h);
+    if (!esCerrado) {
+      if (anim.progress < 1) anim.progress = Math.min(1, anim.progress + dt / anim.duration);
+      else if (!anim.done) { anim.done = true; if (!anim.notified) { anim.notified = true; mostrarNotificacionLlegada(); } }
+      else { anim.chockTimer += dt; if (anim.chockTimer > 4.5) anim.enginesOn = false; }
+    } else {
+      anim.done = true; anim.enginesOn = false;
+      if (anim.closeAnimStart === null) anim.closeAnimStart = t;
+      hitBoxesCerrados.push({ id, x: curve.targetX * zoomPista, y: curve.targetY * zoomPista, r: Math.max(46, scale * 220 * zoomPista) });
+    }
+    drawArrivalAircraftCanvas(anim, curve, t, scale, esCerrado);
+  }
+  ctxLlegadas.restore();
+  requestAnimationFrame(loopLlegadas);
+}
+requestAnimationFrame(loopLlegadas);
+
+function tieneValor(v) { return v !== undefined && v !== null && v !== "" && v !== "—"; }
+function coincideEncargado(filtro, valor) { return !filtro || (valor && valor !== "—" && (filtro === valor || filtro === "0" + valor || "0" + filtro === valor)); }
+function obtenerEstadoTexto(v) {
+  if (tieneValor(v.horaSubida) && tieneValor(v.horaBajada)) return { clase: "estado-finalizado", texto: "FINALIZADO" };
+  return { clase: "estado-asignado", texto: tieneValor(v.horaSubida) ? "EN PROCESO" : "ASIGNADO" };
+}
+function obtenerClaseEstado(v) {
+  if (v.estado === "moviendose") return "moviendose";
+  if (v.estado === "espera") return "espera";
+  return (tieneValor(v.horaSubida) && !tieneValor(v.horaBajada)) ? "moviendose" : "estacionado";
+}
+
+function actualizarStandsOcupados() {
+  Object.keys(standsDom).forEach(pos => {
+    const enRelevo = relevosEnCurso.has(pos);
+    const ocupada = Boolean(vueloEnPosicion[pos]) && !enRelevo;
+    standsDom[pos].classList.toggle("ocupada", ocupada);
+    standsDom[pos].classList.toggle("maniobra", enRelevo);
+  });
+}
+
+function crearElementosVuelo(id) {
+  if (elementosVuelo[id] || vueloCerrado.has(id) || vuelosDespachados.has(id)) return;
+  const contenedor = document.createElement("div");
+  contenedor.className = "vuelo-mapa-contenedor avion-blanco";
+  contenedor.style.top = CENTRO.top; contenedor.style.left = CENTRO.left; contenedor.id = "vuelo_" + id;
+  const marco = document.createElement("div"); marco.className = "avion-frente-marco"; marco.innerHTML = crearAvionFrenteSVG();
+  const mat = document.createElement("span"); mat.className = "etiqueta-matricula"; mat.id = "mat_" + id;
+  contenedor.append(marco, mat); escenaPista.appendChild(contenedor);
+  elementosVuelo[id] = { contenedor, marco, mat, llegadaTimer: null };
+}
+
+function registrarCierreVuelo(id, detalle) {
+  const yaEstabaCerrado = vueloCerrado.has(id);
+  vueloCerrado.add(id);
+  if (detalle) vuelosCerradosDetalle.set(id, { ...detalle, estado: "FINALIZADO" });
+  const el = elementosVuelo[id];
+  if (el) { clearTimeout(el.llegadaTimer); el.contenedor.remove(); delete elementosVuelo[id]; }
+  const anim = animacionesLlegada.get(id);
+  if (anim) {
+    anim.done = true; anim.enginesOn = false;
+    if (detalle) anim.flota = esVueloEmbraer(detalle) ? "embraer" : "737";
+    if (!yaEstabaCerrado) {
+      anim.closeAnimStart = performance.now() / 1000;
+      anim.horaCierre = (detalle && detalle.horaBajada) || new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+    }
+  }
+  cerrarNotificacionLlegada(id);
+}
+
+function buscarCerradoEnPosicion(pos, idEntrante) {
+  const stand = resolverStand(pos);
+  for (const [idPrev, anim] of animacionesLlegada.entries()) {
+    if (idPrev !== idEntrante && !vuelosDespachados.has(idPrev) && resolverStand(anim.pos) === stand && vueloCerrado.has(idPrev)) return anim;
+  }
+  return null;
+}
+
+function ubicarVueloDirecto(id, pos, estado, matricula, grupo, nroVuelo, detalleCompleto) {
+  if (vuelosDespachados.has(id)) return;
+  const stand = resolverStand(pos);
+  const c = POS[stand];
+  if (!c) return;
+  const flota = esVueloEmbraer(detalleCompleto || { matricula, nroVuelo }) ? "embraer" : "737";
+  const esNuevo = !elementosVuelo[id] && !animacionesLlegada.has(id);
+  crearElementosVuelo(id);
+  const el = elementosVuelo[id];
+  if (el) {
+    el.mat.textContent = matricula || "";
+    if (esNuevo) el.contenedor.style.opacity = "0";
+    setTimeout(() => {
+      el.contenedor.style.top = c.avionTop; el.contenedor.style.left = c.avionLeft; el.contenedor.classList.add("en-posicion");
+      if (esNuevo) el.llegadaTimer = setTimeout(() => { if (elementosVuelo[id]) el.contenedor.style.opacity = "0"; }, 7750);
+    }, esNuevo ? 60 : 0);
+  }
+  if (esNuevo) iniciarAnimacionLlegada(id, stand, matricula, grupo, nroVuelo, flota);
+  else if (animacionesLlegada.has(id)) {
+    const anim = animacionesLlegada.get(id);
+    anim.pos = stand; anim.flota = flota; anim.grupo = grupo || anim.grupo; anim.matricula = matricula || anim.matricula;
+  }
+  vueloEnPosicion[stand] = id;
+  actualizarStandsOcupados();
+}
+
+function ubicarVuelo(id, pos, estado, matricula, grupo, nroVuelo, detalleCompleto) {
+  if (vuelosDespachados.has(id)) return;
+  const stand = resolverStand(pos);
+  const c = POS[stand];
+  if (!c) return;
+  const flota = esVueloEmbraer(detalleCompleto || { matricula, nroVuelo }) ? "embraer" : "737";
+
+  if (detalleCompleto && obtenerEstadoTexto(detalleCompleto).texto === "FINALIZADO") {
+    if (!animacionesLlegada.has(id)) {
+      animacionesLlegada.set(id, {
+        id, pos: stand, matricula: matricula || "", grupo: grupo || "—", nroVuelo: nroVuelo || "", flota,
+        progress: 1, duration: 7.8, enginesOn: false, chockTimer: 99, done: true, notified: true,
+        closeAnimStart: null, horaCierre: detalleCompleto.horaBajada || ""
+      });
+    }
+    registrarCierreVuelo(id, detalleCompleto);
+    if (vueloEnPosicion[stand] === id) { delete vueloEnPosicion[stand]; actualizarStandsOcupados(); }
+    return;
+  }
+
+  if (relevosEnCurso.has(stand)) {
+    pendientesPorPosicion.set(stand, { id, pos: stand, clase: estado, matricula, grupo, nroVuelo, detalleCompleto });
+    return;
+  }
+
+  const yaExistia = Boolean(animacionesLlegada.get(id) || elementosVuelo[id]);
+  const cerradoPrevio = yaExistia ? null : buscarCerradoEnPosicion(stand, id);
+  if (cerradoPrevio) {
+    vueloCerrado.delete(cerradoPrevio.id);
+    delete vueloEnPosicion[stand];
+    relevosEnCurso.set(stand, {
+      outgoingAnim: cerradoPrevio,
+      incomingFlight: { id, pos: stand, clase: estado, matricula, grupo, nroVuelo, detalleCompleto },
+      phase: "hook", timer: 0, progress: 0
+    });
+    pendientesPorPosicion.set(stand, { id, pos: stand, clase: estado, matricula, grupo, nroVuelo, detalleCompleto });
+    actualizarStandsOcupados();
+    return;
+  }
+
+  const idOcupante = vueloEnPosicion[stand];
+  if (idOcupante && idOcupante !== id && !baseVuelos[idOcupante]) {
+    liberarVueloDefinitivo(idOcupante, stand);
+  }
+
+  ubicarVueloDirecto(id, stand, estado, matricula, grupo, nroVuelo, detalleCompleto);
+}
+
+function dibujarTodo() {
+  const filtroEnc = document.getElementById("filtroEncargado").value.trim();
+  const lista = document.getElementById("lista_vuelos"), tabla = document.getElementById("cuerpoTabla");
+  document.getElementById("cantidad_vuelos").textContent = Object.keys(baseVuelos).length;
+  document.getElementById("ultima_actualizacion").textContent = new Date().toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  Object.keys(vueloEnPosicion).forEach(pos => {
+    const stand = resolverStand(pos);
+    if (relevosEnCurso.has(stand) || pendientesPorPosicion.has(stand)) return;
+    const idActual = vueloEnPosicion[stand];
+    const activo = Object.entries(baseVuelos).some(([id, v]) => !vuelosDespachados.has(id) && !vueloCerrado.has(id) && resolverStand(v.posicion) === stand);
+    if (!activo) {
+      liberarVueloDefinitivo(idActual, stand);
+    }
+  });
+
+  const claves = Object.keys(baseVuelos).filter(id => coincideEncargado(filtroEnc, baseVuelos[id].encargado || baseVuelos[id].encargadoAsignado));
+  if (!claves.length) {
+    lista.innerHTML = '<div class="sin-vuelos">Sin vuelos asignados</div>';
+    tabla.innerHTML = '<tr><td colspan="6" class="sin-datos">Esperando vuelos...</td></tr>';
+    return;
+  }
+
+  lista.innerHTML = ""; tabla.innerHTML = "";
+  claves.forEach(id => {
+    const v = baseVuelos[id], posicion = resolverStand(v.posicion) || "—", clase = obtenerClaseEstado(v), estadoTxt = obtenerEstadoTexto(v);
+    const nroVuelo = v.nroVuelo || v.vuelo || "Vuelo sin nombre", matricula = v.matricula || "", grupo = v.encargado || v.encargadoAsignado || "—";
+    const esFinalizado = estadoTxt.texto === "FINALIZADO";
+    const flota = obtenerFlotaVuelo(v);
+    const flotaLabel = etiquetaFlotaLarga(flota);
+    const flotaTag = etiquetaFlotaCorta(flota);
+    const flotaClase = flota === "embraer" ? "flota-embraer" : (flota === "max" ? "flota-max" : "flota-737");
+    const fotoActiva = FOTOS_FLOTA[flota] || FOTOS_FLOTA["737"];
+    const grupoTxt = grupo && grupo !== "—" ? `GRUPO ${grupo}` : "SIN GRUPO";
+    const estadoRuta = esFinalizado ? "Chocks set / Cerrado" : (clase === "moviendose" ? "Pushback / Taxi" : "On stand");
+    const progresoBarra = esFinalizado ? 100 : (clase === "moviendose" ? 72 : 46);
+    const horaSubida = tieneValor(v.horaSubida) ? v.horaSubida : "—";
+    const horaBajada = tieneValor(v.horaBajada) ? v.horaBajada : "—";
+
+    const card = document.createElement("div");
+    card.className = `vuelo-item ${esFinalizado ? "finalizado" : clase}`;
+    card.innerHTML = `
+      <div class="fr24-top">
+        <div class="fr24-identidad">
+          <span class="fr24-aerolinea">AEROLÍNEAS · SABE / AEP</span>
+          <div class="fr24-vuelo-fila">
+            <span class="fr24-vuelo">${nroVuelo}</span>
+            <span class="fr24-matricula-pill">${matricula || "SIN MATRÍCULA"}</span>
+          </div>
+        </div>
+        <div class="fr24-badges">
+          <span class="vuelo-flota-tag ${flotaClase}">${flotaTag}</span>
+          <span class="vuelo-badge ${estadoTxt.clase}">${estadoTxt.texto}</span>
+        </div>
+      </div>
+      <div class="fr24-ruta">
+        <div class="fr24-nodo"><span class="fr24-codigo">AEP</span><span class="fr24-sub">Aeroparque</span></div>
+        <div class="fr24-linea-estado">
+          <span class="fr24-estado-texto">${estadoRuta}</span>
+          <div class="fr24-barra">
+            <div class="fr24-barra-fill" style="width:${progresoBarra}%"></div>
+            <span class="fr24-avion-marker" style="left:${progresoBarra}%">✈</span>
+          </div>
+        </div>
+        <div class="fr24-nodo der"><span class="fr24-codigo">P${posicion}</span><span class="fr24-sub">Posición</span></div>
+      </div>
+      <div class="fr24-telemetria">
+        <div class="fr24-campo"><span class="fr24-lbl">GRUPO</span><span class="fr24-val grupo-activo">${grupoTxt}</span></div>
+        <div class="fr24-campo"><span class="fr24-lbl">MATRÍCULA</span><span class="fr24-val">${matricula || "—"}</span></div>
+        <div class="fr24-campo"><span class="fr24-lbl">POSICIÓN</span><span class="fr24-val">${posicion}</span></div>
+        <div class="fr24-campo"><span class="fr24-lbl">AIRCRAFT</span><span class="fr24-val">${flotaLabel}</span></div>
+      </div>
+      <div class="fr24-foto-marco"><img src="${fotoActiva}" referrerpolicy="no-referrer" alt="${flotaLabel}"></div>
+    `;
+    card.title = esFinalizado ? `Subida: ${horaSubida} · Bajada: ${horaBajada}` : `Grupo asignado: ${grupoTxt}`;
+    lista.appendChild(card);
+    tabla.innerHTML += `<tr><td>${nroVuelo}</td><td class="resaltado">${posicion}</td><td>${matricula || "SIN MATRÍCULA"}</td><td>${flotaTag}</td><td>${grupo}</td><td class="${estadoTxt.clase}">${estadoTxt.texto}</td></tr>`;
+    ubicarVuelo(id, posicion, clase, matricula, grupo, nroVuelo, v);
+  });
+  actualizarNotificacionEstacionados(false);
+}
+
+async function traerVuelos() {
+  try {
+    const respuesta = await fetch(`${DIRECCION_BASE}/api/vuelos-activos`);
+    if (!respuesta.ok) throw new Error("Sin respuesta");
+    const datos = await respuesta.json();
+    document.getElementById("estado_conexion").className = "conectado";
+    document.getElementById("estado_conexion").textContent = "CONECTADO ✓";
+    document.getElementById("etq_estado").textContent = "En línea";
+    const anterior = baseVuelos;
+    baseVuelos = {};
+    if (Array.isArray(datos)) {
+      datos.forEach(v => {
+        const stand = resolverStand(v.posicion);
+        const id = String((v.nroVuelo || v.vuelo || "") + "_" + stand + "_" + (v.matricula || "")).trim();
+        if (!id) return;
+        if (vuelosDespachados.has(id) && obtenerEstadoTexto(v).texto === "FINALIZADO") return;
+        baseVuelos[id] = { ...v, posicion: stand };
+        vuelosCerradosDetalle.set(id, { ...v, posicion: stand });
+      });
+    }
+    Object.keys(anterior).forEach(idPrev => {
+      if (!baseVuelos[idPrev]) {
+        const standPrev = resolverStand(anterior[idPrev]?.posicion);
+        const hayRelevoPendiente = standPrev && (relevosEnCurso.has(standPrev) || pendientesPorPosicion.has(standPrev));
+        if (!hayRelevoPendiente) registrarCierreVuelo(idPrev, anterior[idPrev]);
+      }
+    });
+    dibujarTodo();
+  } catch {
+    document.getElementById("estado_conexion").className = "desconectado";
+    document.getElementById("estado_conexion").textContent = "SIN CONEXIÓN";
+    document.getElementById("etq_estado").textContent = "Reconectando...";
+  }
+}
+
+traerVuelos();
+setInterval(traerVuelos, 2000);
+</script>
+</body>
+</html>
