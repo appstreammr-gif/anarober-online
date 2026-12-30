@@ -8,7 +8,7 @@ const PUERTO = process.env.PORT || 8080;
 
 // 📂 RUTAS — FUNCIONA EN COMPU Y EN LA NUBE
 const RAIZ = __dirname;  // ✅ Usa la carpeta donde está este archivo
-const CARPETA_PANTALLAS = path.join(RAIZ, 'www');
+const CARPETA_PANTALLAS = path.join(RAIZ, 'WWW');
 const CARPETA_FOTOS = path.join(RAIZ, 'fotos_vuelos');
 const ARCHIVO_DATOS = path.join(RAIZ, 'vuelos_fuente.json');
 const ARCHIVO_PROTEGIDAS = path.join(RAIZ, 'posiciones_protegidas.json');
