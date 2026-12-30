@@ -6,8 +6,8 @@ const { Server } = require('socket.io');
 const fetch = require('node-fetch');
 const PUERTO = process.env.PORT || 8080;
 
-// 📂 RUTAS
-const RAIZ = 'C:\\DoliNueva';
+// 📂 RUTAS — FUNCIONA EN COMPU Y EN LA NUBE
+const RAIZ = __dirname;  // ✅ Usa la carpeta donde está este archivo
 const CARPETA_PANTALLAS = path.join(RAIZ, 'www');
 const CARPETA_FOTOS = path.join(RAIZ, 'fotos_vuelos');
 const ARCHIVO_DATOS = path.join(RAIZ, 'vuelos_fuente.json');
@@ -18,6 +18,7 @@ const CARPETA_COREFIRE = path.join(RAIZ, 'corefire');
 const CARPETA_SUBIDAS = path.join(CARPETA_COREFIRE, 'uploads');
 const ARCHIVO_COREFIRE = path.join(CARPETA_COREFIRE, 'archivos.json');
 const ARCHIVO_FRAGMENTOS = path.join(CARPETA_COREFIRE, 'fragmentos.json');
+
 
 // ✅ TAMS
 const URL_ARRIBOS = 'https://api.tams.com.ar/api/Organismos/GetVuelos?id_arpt=AEP&id_airline=AR&terminal=A&tiempo_antes=-2&est_vuelos=TODOS&movtp=A';
